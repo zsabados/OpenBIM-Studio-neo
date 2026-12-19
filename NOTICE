@@ -185,6 +185,32 @@ Reserved Font Name, so the fonts keep it. "IBM Plex" is a trademark of IBM Corp,
 The place the two files were obtained from was not recorded when they were added.
 
 ==============================================================================
+Inter, the desktop app's lettering
+==============================================================================
+
+The desktop app (bimcraft) letters its windows in Inter, two static faces built into its executable (crates/ui-egui/src/style.rs
+includes them when it is compiled). They are kept in assets/fonts/inter of the source:
+
+  Inter Regular, Version 4.0
+    assets/fonts/inter/Inter-Regular.otf, 605092 bytes
+    sha256 be6d709dcb730ddaf050cbdae6fe89bd56d5d14dc66885639bbf6f06bd03521b
+
+  Inter SemiBold, Version 4.0
+    assets/fonts/inter/Inter-SemiBold.otf, 624244 bytes
+    sha256 bd68706b7bf8b3c580ae57685a2116bb1704b3a9998309ccfec7cd486f8a593e
+
+The notice that heads the licence file beside them reads:
+
+    Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
+
+These Font Software files are licensed under the SIL Open Font License, Version 1.1. Its text is in
+assets/fonts/inter/OFL.txt, and every copy of BIMCraft carries it: in a package it is fonts/inter/OFL.txt beside this file (in
+the Linux packages under /usr/share/doc/bimcraft, in the macOS app in Contents/Resources).
+
+BIMCraft does not change the fonts. The two files were taken from the Debian package fonts-inter 4.0+ds-1 (built from the
+project's sources), not from the project's own release.
+
+==============================================================================
 Map coordinate systems: EPSG, crs-definitions and proj4rs
 ==============================================================================
 

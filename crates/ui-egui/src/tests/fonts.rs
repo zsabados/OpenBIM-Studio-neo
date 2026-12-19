@@ -13,7 +13,12 @@ fn read(path: &str) -> String {
 }
 
 /// Each font's folder in `assets/fonts` and its file.
-const FONTS: [(&str, &str); 2] = [("ibm-plex-sans", "IBMPlexSans-Variable.ttf"), ("ibm-plex-mono", "IBMPlexMono-Regular.ttf")];
+const FONTS: [(&str, &str); 4] = [
+    ("ibm-plex-sans", "IBMPlexSans-Variable.ttf"),
+    ("ibm-plex-mono", "IBMPlexMono-Regular.ttf"),
+    ("inter", "Inter-Regular.otf"),
+    ("inter", "Inter-SemiBold.otf"),
+];
 
 #[test]
 fn the_notice_names_the_fonts_the_executable_holds_and_each_has_its_licence_beside_it() {
@@ -26,7 +31,12 @@ fn the_notice_names_the_fonts_the_executable_holds_and_each_has_its_licence_besi
             .collect();
         assert!(notice.contains(file) && notice.contains(&sum), "NOTICE names {file} by its sha256, {sum}");
         let ofl = read(&format!("assets/fonts/{dir}/OFL.txt"));
-        assert!(ofl.starts_with("Copyright © 2017 IBM Corp. with Reserved Font Name \"Plex\""), "{dir}'s notice");
+        let heading = if dir == "inter" {
+            "Copyright (c) 2016 The Inter Project Authors"
+        } else {
+            "Copyright © 2017 IBM Corp. with Reserved Font Name \"Plex\""
+        };
+        assert!(ofl.starts_with(heading), "{dir}'s notice");
         assert!(ofl.contains("SIL OPEN FONT LICENSE Version 1.1"), "{dir}'s licence text");
     }
     for words in [
@@ -34,6 +44,8 @@ fn the_notice_names_the_fonts_the_executable_holds_and_each_has_its_licence_besi
         "SIL Open Font License, Version 1.1",
         "Version 3.201",
         "Version 2.3",
+        "Copyright (c) 2016 The Inter Project Authors",
+        "Inter, the desktop app's lettering",
     ] {
         assert!(notice.contains(words), "NOTICE says `{words}`");
     }
@@ -44,7 +56,7 @@ fn the_notice_names_the_fonts_the_executable_holds_and_each_has_its_licence_besi
 fn every_package_ships_the_notice_and_the_licence_of_the_fonts() {
     for (file, wants) in [
         // copy_docs, which every Linux package, the macOS app and the macOS command line zip are given their docs by.
-        ("packaging/env.sh", &["NOTICE", "ibm-plex-sans ibm-plex-mono", "assets/fonts/$font/OFL.txt"][..]),
+        ("packaging/env.sh", &["NOTICE", "ibm-plex-sans ibm-plex-mono inter", "assets/fonts/$font/OFL.txt"][..]),
         // The AppImage keeps what it was staged with (it once dropped share/doc), the deb and the rpm take the whole share tree.
         ("packaging/linux/package.sh", &["copy_docs \"$STAGE/usr/share/doc/bimcraft\""][..]),
         ("packaging/linux/nfpm.yaml", &["src: ${STAGE}/usr/share/"][..]),
@@ -53,10 +65,21 @@ fn every_package_ships_the_notice_and_the_licence_of_the_fonts() {
         ("packaging/macos/package.sh", &["copy_docs \"$APP/Contents/Resources\""][..]),
         (
             "packaging/windows/bimcraft.wxs",
-            &["Source=\"NOTICE\"", "assets\\fonts\\ibm-plex-sans\\OFL.txt", "assets\\fonts\\ibm-plex-mono\\OFL.txt"][..],
+            &[
+                "Source=\"NOTICE\"",
+                "assets\\fonts\\ibm-plex-sans\\OFL.txt",
+                "assets\\fonts\\ibm-plex-mono\\OFL.txt",
+                "assets\\fonts\\inter\\OFL.txt",
+            ][..],
         ),
-        ("packaging/windows/portable.ps1", &["$root\\NOTICE", "fonts\\ibm-plex-sans\\OFL.txt", "fonts\\ibm-plex-mono\\OFL.txt"][..]),
-        ("packaging/windows/check-install.ps1", &["'NOTICE'", "fonts\\ibm-plex-sans\\OFL.txt", "fonts\\ibm-plex-mono\\OFL.txt"][..]),
+        (
+            "packaging/windows/portable.ps1",
+            &["$root\\NOTICE", "fonts\\ibm-plex-sans\\OFL.txt", "fonts\\ibm-plex-mono\\OFL.txt", "fonts\\inter\\OFL.txt"][..],
+        ),
+        (
+            "packaging/windows/check-install.ps1",
+            &["'NOTICE'", "fonts\\ibm-plex-sans\\OFL.txt", "fonts\\ibm-plex-mono\\OFL.txt", "fonts\\inter\\OFL.txt"][..],
+        ),
     ] {
         let text = read(file);
         for want in wants {

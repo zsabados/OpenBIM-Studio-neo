@@ -53,7 +53,7 @@ copy_docs() {
   for f in README.md LICENSE-MIT LICENSE-APACHE NOTICE; do
     cp "$ROOT/$f" "$dest/"
   done
-  for font in ibm-plex-sans ibm-plex-mono; do
+  for font in ibm-plex-sans ibm-plex-mono inter; do
     mkdir -p "$dest/fonts/$font"
     cp "$ROOT/assets/fonts/$font/OFL.txt" "$dest/fonts/$font/"
   done
