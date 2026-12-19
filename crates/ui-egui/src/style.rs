@@ -223,9 +223,10 @@ pub const AMOLED: Palette = Palette {
 /// The colours a user picks over the profile's own: one of the presets (dark ones), or the profile's light and dark.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Scheme {
-    #[default]
+    /// The profile's own colours, light or dark as the system is.
     Own,
-    /// OpenBIM Studio's day theme; dark, it is the profile's own dark.
+    /// OpenBIM Studio's day theme, the default; dark, it is the profile's own dark.
+    #[default]
     OpenBim,
     Dracula,
     Midnight,

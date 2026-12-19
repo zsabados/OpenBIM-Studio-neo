@@ -232,6 +232,7 @@ fn a_new_canvas_colour_draws_a_sections_picture_again_on_it() {
 #[test]
 fn the_openbim_theme_is_light_achromatic_and_reads_everywhere() {
     use crate::style::{OPENBIM, palette};
+    assert_eq!(BimApp::new(Session::new()).scheme, Scheme::OpenBim, "a window starts in the OpenBIM theme");
     let file = std::env::temp_dir().join(format!("bimcraft-ui-openbim-{}", std::process::id())).join("settings.json");
     let _ = std::fs::remove_dir_all(file.parent().unwrap());
     let mut h = bimcraft(BOX);
