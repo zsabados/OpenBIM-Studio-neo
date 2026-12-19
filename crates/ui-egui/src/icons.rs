@@ -2412,6 +2412,37 @@ pub fn paint(painter: &Painter, icon: Icon, rect: Rect, ink: Color32) {
     svg::paint(painter, icon, rect, ink);
 }
 
+/// The program's own monogram (the design's `app.svg`, a 24 x 24 drawing of an ellipse and one stroke): line only, no ground.
+/// Drawn from its numbers, as the other icons are, so it takes any ink and any size.
+pub fn paint_app(painter: &Painter, rect: Rect, ink: Color32) {
+    let k = rect.width().min(rect.height()) / 24.0;
+    let at = |x: f32, y: f32| pos2(rect.center().x + (x - 12.0) * k, rect.center().y + (y - 12.0) * k);
+    let stroke = Stroke::new((1.95 * k).max(1.0), ink);
+    // The ellipse, turned by -8 degrees about its centre.
+    let (cx, cy, rx, ry, a) = (6.9_f32, 16.5_f32, 2.65_f32, 3.15_f32, (-8.0_f32).to_radians());
+    let ring: Vec<Pos2> = (0..=32)
+        .map(|i| {
+            let t = i as f32 / 32.0 * std::f32::consts::TAU;
+            let (x, y) = (rx * t.cos(), ry * t.sin());
+            at(cx + x * a.cos() - y * a.sin(), cy + x * a.sin() + y * a.cos())
+        })
+        .collect();
+    painter.add(Shape::line(ring, stroke));
+    // The stroke: a curve, a straight run, a second curve.
+    let curve = |p: [(f32, f32); 4], out: &mut Vec<Pos2>| {
+        for i in 0..=16 {
+            let t = i as f32 / 16.0;
+            let u = 1.0 - t;
+            let (b0, b1, b2, b3) = (u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t);
+            out.push(at(b0 * p[0].0 + b1 * p[1].0 + b2 * p[2].0 + b3 * p[3].0, b0 * p[0].1 + b1 * p[1].1 + b2 * p[2].1 + b3 * p[3].1));
+        }
+    };
+    let mut path = Vec::new();
+    curve([(2.5, 12.9), (4.4, 6.6), (11.2, 2.4), (17.8, 3.9)], &mut path);
+    curve([(12.6, 11.6), (16.6, 11.5), (19.9, 12.8), (21.6, 15.5)], &mut path);
+    painter.add(Shape::line(path, stroke));
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {

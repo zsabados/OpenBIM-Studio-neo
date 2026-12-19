@@ -66,6 +66,7 @@ mod stairgrips;
 mod stairtype;
 mod viewrange;
 pub use gpu::{features_for, limits_for, points_drawn_by};
+mod ascii;
 mod asset_manager;
 mod coordination;
 mod graphics;
@@ -1728,6 +1729,24 @@ fn top_params(m: &Model, level: Id, top: Option<Option<Id>>, height: &str) -> Re
     }
 }
 
+/// In the new layout, a bar button in its own white container with a #DCDCDC border, as the menus beside it; as it was elsewhere.
+fn boxed<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+    if !tool_box::design_widths() {
+        return add(ui);
+    }
+    Frame::new()
+        .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 245))
+        .stroke(Stroke::new(1.0, Color32::from_rgb(0xDC, 0xDC, 0xDC)))
+        .corner_radius(5.0)
+        .inner_margin(Margin::symmetric(2, 0))
+        .show(ui, |ui| {
+            // Every bar button stands 26 px tall, the border included.
+            ui.set_height(24.0);
+            ui.with_layout(Layout::left_to_right(Align::Center), |ui| add(ui)).inner
+        })
+        .inner
+}
+
 /// A ribbon button: an icon over its label, tinted while its tool is on; as wide as its label, which breaks over two lines
 /// when one would make it wider than `WIDE`.
 fn big_button(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str) -> Response {
@@ -1905,7 +1924,7 @@ fn list_row_in(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str, co
         let columns = if tool_box::mode() == tool_box::Mode::TwoColumns { 2.0 } else { 1.0 };
         let wide = (ui.max_rect().width() / columns).floor().clamp(24.0, 36.0);
         let (rect, r) = ui.allocate_exact_size(vec2(wide, 30.0), Sense::click());
-        let enabled = ui.is_enabled();
+        let enabled = ui.is_enabled() && !tool_box::forced_off();
         r.widget_info(|| WidgetInfo::selected(Role::Button, enabled, active, &label));
         let fill = match (active, r.hovered() && enabled) {
             (true, _) => pal().accent,
@@ -1924,7 +1943,7 @@ fn list_row_in(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str, co
     // A panel's list is at least a menu wide; the Tools palette's rows are as wide as its column.
     let width = if ribbon::in_palette() { ui.available_width() } else { ui.available_width().max(200.0) };
     let (rect, r) = ui.allocate_exact_size(vec2(width, 30.0), Sense::click());
-    let enabled = ui.is_enabled();
+    let enabled = ui.is_enabled() && !tool_box::forced_off();
     r.widget_info(|| WidgetInfo::selected(Role::Button, enabled, active, &label));
     // In the Tools palette with the design's widths the tool in hand is a solid bar of the accent, its icon and name white.
     let solid = active && ribbon::in_palette() && tool_box::design_widths();
@@ -3238,7 +3257,7 @@ impl BimApp {
             self.retire_autosave();
         }
         if self.home.shown {
-            if self.own_bar() {
+            if self.own_bar() || tool_box::design_widths() {
                 self.start_title_bar(ui);
             }
             self.start_page(ui);
@@ -3260,6 +3279,10 @@ impl BimApp {
         Panel::top("quick-access").frame(app_bar).show_separator_line(false).show(ui, |ui| {
             // Where the window draws its own title bar, this is it: its ground moves the window, its corner closes it.
             let bar = ui.max_rect().expand2(vec2(8.0, 5.0));
+            if tool_box::design_widths() {
+                // The ASCII landscape runs on under the bar: one sheet, whole window.
+                ascii::paint(ui.painter(), ui.ctx().content_rect(), bar);
+            }
             let own = self.own_bar();
             if own {
                 titlebar::drag_area(ui, bar);
@@ -3372,6 +3395,34 @@ impl BimApp {
 
     /// The start page's title bar, where the window draws its own: the app bar's colour, the app's name, and the caption buttons.
     fn start_title_bar(&mut self, ui: &mut Ui) {
+        if tool_box::design_widths() {
+            let ctx = ui.ctx().clone();
+            Panel::top("start-title-bar")
+                .frame(Frame::new().fill(pal().app_bar).inner_margin(Margin::symmetric(8, 5)))
+                .show_separator_line(false)
+                .show(ui, |ui| {
+                    let bar = ui.max_rect().expand2(vec2(8.0, 5.0));
+                    ascii::paint(ui.painter(), ctx.content_rect(), bar);
+                    if self.own_bar() {
+                        titlebar::drag_area(ui, bar);
+                    }
+                    ui.horizontal(|ui| {
+                        self.design_logo(ui);
+                        self.design_menu(ui, "File", true, |app, ui| app.file_menu(ui, &ctx));
+                        self.design_menus(ui, false);
+                    });
+                    // The search stands against the right end, left of the window's own buttons.
+                    let end = bar.right() - if self.own_bar() { 3.0 * titlebar::BUTTON_WIDTH } else { 0.0 } - 8.0;
+                    let at = Rect::from_min_size(pos2(end - 190.0, bar.center().y - 13.0), vec2(190.0, 26.0));
+                    if ui.put(at, |ui: &mut Ui| find::button(ui)).clicked() {
+                        self.find = Some(String::new());
+                    }
+                    if self.own_bar() {
+                        titlebar::caption_buttons(ui, bar);
+                    }
+                });
+            return;
+        }
         Panel::top("start-title-bar").frame(Frame::new().fill(pal().app_bar)).exact_size(34.0).show_separator_line(false).show(ui, |ui| {
             let bar = ui.max_rect();
             titlebar::drag_area(ui, bar);
@@ -5879,41 +5930,24 @@ impl BimApp {
         let row = ui
             .horizontal(|ui| {
                 if tool_box::design_widths() {
-                    // The design's monogram, in the accent, in place of the house.
-                    let (rect, r) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
-                    r.widget_info(|| WidgetInfo::labeled(Role::Button, true, "Home"));
-                    ui.painter().text(rect.center(), Align2::CENTER_CENTER, "O", style::semibold(18.0), pal().accent);
-                    if r.on_hover_text("Home").clicked() {
-                        self.toggle_home();
-                    }
+                    self.design_logo(ui);
                 } else if icon_button(ui, Icon::Home, "Home").clicked() {
                     self.toggle_home();
                 }
-                let file = egui::Button::new(RichText::new(t("File")).color(pal().app_bar_text)).frame(false).min_size(vec2(44.0, 24.0));
-                MenuButton::from_button(file).ui(ui, |ui| self.file_menu(ui, &ctx));
                 if tool_box::design_widths() {
-                    // The design's text menus: Edit (the steps) and View (the palettes, which have no icon in the bar now).
-                    let edit =
-                        egui::Button::new(RichText::new(t("Edit")).color(pal().app_bar_text)).frame(false).min_size(vec2(44.0, 24.0));
-                    MenuButton::from_button(edit).ui(ui, |ui| {
-                        if ui.button(t("Undo")).clicked() {
-                            self.run("undo", json!({}));
-                            ui.close();
-                        }
-                        if ui.button(t("Redo")).clicked() {
-                            self.run("redo", json!({}));
-                            ui.close();
-                        }
-                    });
-                    let view_menu =
-                        egui::Button::new(RichText::new(t("View")).color(pal().app_bar_text)).frame(false).min_size(vec2(44.0, 24.0));
-                    MenuButton::from_button(view_menu).ui(ui, |ui| self.palette_switches(ui));
+                    self.design_menu(ui, "File", true, |app, ui| app.file_menu(ui, &ctx));
+                    self.design_menus(ui, true);
+                    ui.separator();
+                } else {
+                    let file =
+                        egui::Button::new(RichText::new(t("File")).color(pal().app_bar_text)).frame(false).min_size(vec2(44.0, 24.0));
+                    MenuButton::from_button(file).ui(ui, |ui| self.file_menu(ui, &ctx));
                 }
-                if icon_button(ui, Icon::Open, "Open").clicked() {
+                if boxed(ui, |ui| icon_button(ui, Icon::Open, "Open")).clicked() {
                     self.guard(Pending::Open, &ctx);
                 }
                 // On a family tab, the family document's Save, as Revit saves the active document: never the project.
-                if icon_button(ui, Icon::Save, "Save").clicked() {
+                if boxed(ui, |ui| icon_button(ui, Icon::Save, "Save")).clicked() {
                     if self.active_family().is_some() {
                         self.family_save(false);
                     } else {
@@ -5921,11 +5955,11 @@ impl BimApp {
                     }
                 }
                 ui.separator();
-                ui.spacing_mut().item_spacing.x = 0.0;
+                ui.spacing_mut().item_spacing.x = if tool_box::design_widths() { 6.0 } else { 0.0 };
                 // A family document's Undo and Redo are its own: the project's steps are not offered while it is open.
                 let family = self.family_doc();
                 // While sketching, Undo takes back the sketch's last change, as Ctrl+Z does; the model's waits for Finish.
-                if icon_button(ui, Icon::Undo, "Undo").clicked() {
+                if boxed(ui, |ui| icon_button(ui, Icon::Undo, "Undo")).clicked() {
                     if family {
                         self.family_undo();
                     } else if self.sketch.is_some() {
@@ -5938,7 +5972,7 @@ impl BimApp {
                     self.steps_list(ui, false);
                 }
                 ui.add_space(4.0);
-                if icon_button(ui, Icon::Redo, "Redo").clicked() {
+                if boxed(ui, |ui| icon_button(ui, Icon::Redo, "Redo")).clicked() {
                     if family {
                         self.family_redo();
                     } else {
@@ -5950,16 +5984,16 @@ impl BimApp {
                 }
                 ui.spacing_mut().item_spacing.x = 8.0;
                 ui.separator();
-                if icon_button(ui, Icon::View3D, "Default 3D View").clicked() {
+                if boxed(ui, |ui| icon_button(ui, Icon::View3D, "Default 3D View")).clicked() {
                     self.open_3d(None);
                 }
                 ui.separator();
-                if icon_button(ui, Icon::Settings, "Settings").clicked() {
+                if boxed(ui, |ui| icon_button(ui, Icon::Settings, "Settings")).clicked() {
                     self.settings_page = Some(settings::Page::Interface);
                 }
                 // Close beside the gear, and the Find field narrower for it: the title's room stays as it was.
                 ui.add_space(-6.0);
-                self.agents_toggle(ui);
+                boxed(ui, |ui| self.agents_toggle(ui));
                 // Find and the project's scale, in both profiles: BIMCraft's Find a field's width, Rev's an icon among the others.
                 ui.separator();
                 if !tool_box::design_widths() {
@@ -5968,7 +6002,7 @@ impl BimApp {
                         self.find = Some(String::new());
                     }
                 }
-                self.scale_chip(ui);
+                boxed(ui, |ui| self.scale_chip(ui));
             })
             .response
             .rect;
@@ -5983,7 +6017,7 @@ impl BimApp {
         let at = Rect::from_min_size(pos2(end - 26.0, row.center().y - 12.0), vec2(26.0, 24.0));
         if design {
             // The design's search sits against the bar's right end.
-            let at = Rect::from_min_size(pos2(end - 240.0, row.center().y - 12.0), vec2(240.0, 24.0));
+            let at = Rect::from_min_size(pos2(end - 190.0, row.center().y - 12.0), vec2(190.0, 26.0));
             if ui.put(at, |ui: &mut Ui| find::button(ui)).clicked() {
                 self.find = Some(String::new());
             }
@@ -6340,8 +6374,12 @@ impl BimApp {
                     ribbon::set_tab("Modify");
                     ribbon::rows(ui, |ui| self.modify_tab(ui));
                 }
-                // The Modify tab is what the contextual rows already are.
-                if open != Tab::Modify || context.is_none() {
+                if foot && tool_box::essential() {
+                    ribbon::set_tab("Essential");
+                    ribbon::begin_tab();
+                    ribbon::rows(ui, |ui| self.essential_tools(ui));
+                } else if open != Tab::Modify || context.is_none() {
+                    // The Modify tab is what the contextual rows already are.
                     ui.add_space(8.0);
                     // Painted: the rail's button already names it for screen readers.
                     let (label, plugin) = match open {
@@ -6387,9 +6425,17 @@ impl BimApp {
         ));
         let r = r.on_hover_text(t(shown_label));
         Popup::menu(&r).width(190.0).show(|ui| {
+            if tool_box::design_widths() {
+                if ui.radio(tool_box::essential(), t(msg!("Essential"))).clicked() {
+                    tool_box::set_essential(true);
+                    ui.close();
+                }
+                ui.separator();
+            }
             for (tab, label, icon) in TABS {
                 ui.horizontal(|ui| {
-                    if rail_button(ui, icon, label, tab == open).clicked() {
+                    if rail_button(ui, icon, label, tab == open && !tool_box::essential()).clicked() {
+                        tool_box::set_essential(false);
                         self.tab = tab;
                         ui.close();
                     }
@@ -6630,6 +6676,169 @@ impl BimApp {
             None => {}
         }
         on_name
+    }
+
+    /// The design's fixed list, in the order of what an architect does: select, model, annotate, modify. Every tab stays
+    /// where it was, under "More tools".
+    fn essential_tools(&mut self, ui: &mut Ui) {
+        self.select_panel(ui);
+        self.tools(ui, msg!("Model"), &Self::essential_model());
+        self.tools(ui, msg!("Annotate"), &Self::essential_annotate());
+        // The tools that take the selection stand disabled while there is none: shown, never hidden.
+        let some = !self.selection.is_empty();
+        let modify: [(Icon, &str, &str, Tool); 7] = [
+            (Icon::Move, "Move", msg!("Move (MV): click a base point, then where it goes"), Tool::Move(None)),
+            (Icon::Copy, "Copy", msg!("Copy (CO): click a base point, then where the copy goes"), Tool::Copy(None)),
+            (
+                Icon::Rotate,
+                "Rotate",
+                msg!("Rotate (RO): click the angle's start, then its end"),
+                Tool::Rotate { centre: P2(0.0, 0.0), start: None, place: false },
+            ),
+            (
+                Icon::MirrorPick,
+                "Mirror",
+                msg!("Mirror, Pick Axis (MM): pick a wall or grid to mirror across"),
+                Tool::Mirror { draw: false, start: None },
+            ),
+            (Icon::Align, "Align", msg!("Align (AL): pick a reference line, then what to line up with it"), Tool::Align(None)),
+            (
+                Icon::TrimSingle,
+                "Trim/Extend",
+                msg!("Trim/Extend Single Element: pick the line to trim or extend to, then the line to change, on the part to keep"),
+                Tool::TrimTo { boundary: None, many: false },
+            ),
+            (
+                Icon::Measure,
+                "Measure",
+                msg!("Measure (ME): click two points; their length and angle read beside the ruler between them"),
+                Tool::Measure(None),
+            ),
+        ];
+        panel(ui, msg!("Modify"), |ui| {
+            for (icon, label, tip, tool) in modify.iter().cloned() {
+                let needs_selection = label != "Measure";
+                let active = structure::same_tool(&self.tool, &tool);
+                // Drawn disabled through `tool_box::force_off`, not a disabled child: the icon widths' wrapped row keeps its tools.
+                let usable = some || !needs_selection;
+                tool_box::force_off(!usable);
+                let clicked = big_button(ui, icon, label, active, tip).clicked() && usable;
+                tool_box::force_off(false);
+                if clicked {
+                    self.set_tool(tool);
+                }
+            }
+        });
+    }
+
+    /// The Essential list's Model tools: the Model menu in the bar lists the same.
+    fn essential_model() -> Vec<(Icon, &'static str, &'static str, Tool)> {
+        vec![
+            (Icon::Wall, "Wall", msg!("Wall (WA): each click builds a wall; Enter or Esc ends the chain"), Tool::Wall(Vec::new())),
+            (Icon::Door, "Door", msg!("Door (DR): click a wall"), Tool::Door),
+            (Icon::Window, "Window", msg!("Window (WN): click a wall"), Tool::Window),
+            (Icon::Floor, "Floor", msg!("Floor: click inside the walls to floor them"), Tool::Floor),
+            (Icon::Column, "Column", msg!("Column (CL): click where it stands"), Tool::Column),
+            (Icon::Roof, "Roof", msg!("Roof by Footprint: click inside the walls to roof them, on the level above"), Tool::Roof),
+            (Icon::Level, "Level", msg!("Level (LL): a new level at an elevation"), Tool::Level),
+        ]
+    }
+
+    /// The Essential list's Annotate tools, which the Annotate menu in the bar lists too.
+    fn essential_annotate() -> Vec<(Icon, &'static str, &'static str, Tool)> {
+        vec![
+            (Icon::Room, "Room", msg!("Room (RM): click inside walls"), Tool::Room),
+            (
+                Icon::Dimension,
+                "Dimension",
+                msg!("Dimension: click the points to measure, then where the line goes"),
+                Tool::Dimension(DimMode::Aligned, Vec::new()),
+            ),
+            (Icon::Tag, "Tag by Category", msg!("Tag by Category: click an element to tag it"), Tool::Tag),
+            (Icon::Text, "Text", msg!("Text (TX): type the note in the Options Bar, then click where it goes"), Tool::Text),
+        ]
+    }
+
+    /// The design's bar logo: the program's line monogram, no ground. A click goes Home.
+    fn design_logo(&mut self, ui: &mut Ui) {
+        // The reference's button: 38 x 36, the icon 20 px in the text's ink (the SVG's currentColor), a ground of its own over the
+        // landscape, #F0F4F8 under the pointer.
+        let (rect, r) = ui.allocate_exact_size(vec2(38.0, 36.0), Sense::click());
+        r.widget_info(|| WidgetInfo::labeled(Role::Button, true, "Home"));
+        let ground = if r.hovered() { Color32::from_rgb(0xF0, 0xF4, 0xF8) } else { pal().surface };
+        // The white runs to the bar's left edge, top to bottom (the bar's margin is 8 across and 5 down), and ends in a rule.
+        let edge = Color32::from_rgb(0xDC, 0xDC, 0xDC);
+        let block = Rect::from_min_max(pos2(rect.left() - 8.0, rect.top() - 5.0), pos2(rect.right() + 4.0, rect.bottom() + 5.0));
+        ui.painter().rect_filled(block, 0.0, ground);
+        ui.painter().vline(block.right(), block.y_range(), Stroke::new(1.0, edge));
+        icons::paint_app(ui.painter(), Rect::from_center_size(rect.center(), vec2(20.0, 20.0)), pal().text);
+        // Apart from the menus: the logo stands in its own container.
+        ui.add_space(12.0);
+        if r.on_hover_text("Home").clicked() {
+            self.toggle_home();
+        }
+    }
+
+    /// One of the design's menu buttons: small, outlined on white, as the start page draws them.
+    fn design_menu(&mut self, ui: &mut Ui, label: &str, enabled: bool, content: impl FnOnce(&mut Self, &mut Ui)) {
+        let edge = Color32::from_rgb(0xDC, 0xDC, 0xDC);
+        if !enabled {
+            // Kept as a pill, white at 94% over the landscape, its name in #C2C2C2: seen, never pressed.
+            let galley = ui.painter().layout_no_wrap(t(label).to_string(), FontId::proportional(12.5), Color32::from_rgb(0xC2, 0xC2, 0xC2));
+            let (rect, r) = ui.allocate_exact_size(vec2((galley.size().x + 24.0).max(48.0), 26.0), Sense::hover());
+            r.widget_info(|| WidgetInfo::labeled(Role::Button, false, t(label)));
+            ui.painter().rect(rect, 5.0, Color32::from_rgba_unmultiplied(255, 255, 255, 240), Stroke::new(1.0, edge), StrokeKind::Inside);
+            ui.painter().galley(rect.center() - galley.size() / 2.0, galley, Color32::from_rgb(0xC2, 0xC2, 0xC2));
+            return;
+        }
+        let button = egui::Button::new(RichText::new(t(label)).color(pal().text).size(12.5))
+            .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 245))
+            .stroke(Stroke::new(1.0, edge))
+            .corner_radius(5.0)
+            .min_size(vec2(48.0, 26.0));
+        MenuButton::from_button(button).ui(ui, |ui| content(self, ui));
+    }
+
+    /// The design's menus after File: Edit, View, Model, Annotate and Help. Without a project open (the start page) Edit,
+    /// Model and Annotate wait.
+    fn design_menus(&mut self, ui: &mut Ui, project: bool) {
+        self.design_menu(ui, "Edit", project, |app, ui| {
+            if ui.button(t("Undo")).clicked() {
+                app.run("undo", json!({}));
+                ui.close();
+            }
+            if ui.button(t("Redo")).clicked() {
+                app.run("redo", json!({}));
+                ui.close();
+            }
+        });
+        self.design_menu(ui, "View", true, |app, ui| app.palette_switches(ui));
+        self.design_menu(ui, "Model", project, |app, ui| {
+            for (icon, label, tip, tool) in Self::essential_model() {
+                if list_row(ui, icon, label, structure::same_tool(&app.tool, &tool), tip).clicked() {
+                    app.set_tool(tool);
+                    ui.close();
+                }
+            }
+        });
+        self.design_menu(ui, "Annotate", project, |app, ui| {
+            for (icon, label, tip, tool) in Self::essential_annotate() {
+                if list_row(ui, icon, label, structure::same_tool(&app.tool, &tool), tip).clicked() {
+                    app.set_tool(tool);
+                    ui.close();
+                }
+            }
+        });
+        self.design_menu(ui, msg!("Help"), true, |app, ui| {
+            if ui.button(t("Find a command")).clicked() {
+                app.find = Some(String::new());
+                ui.close();
+            }
+            if ui.button(t("Settings")).clicked() {
+                app.settings_page = Some(settings::Page::Interface);
+                ui.close();
+            }
+        });
     }
 
     fn massing_tab(&mut self, ui: &mut Ui) {
@@ -9158,6 +9367,10 @@ impl BimApp {
                     if ui.add_enabled_ui(usable, |ui| editor::selection::face_toggle(ui, on)).inner.clicked() {
                         self.select_by_face = !on;
                     }
+                }
+                if self.canvas.cursor.is_none() && tool_box::design_widths() {
+                    // The design keeps the coordinates in the bar while the pointer is away.
+                    ui.monospace(RichText::new("x –  y –").color(pal().muted));
                 }
                 if let Some(p) = self.canvas.cursor {
                     let u = self.session.model.units;

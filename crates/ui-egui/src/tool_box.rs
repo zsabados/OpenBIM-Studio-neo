@@ -17,6 +17,11 @@ thread_local! {
     static MODE: std::cell::Cell<Mode> = const { std::cell::Cell::new(if cfg!(test) { Mode::Names } else { Mode::TwoColumns }) };
     /// Tests only: whether the docks have the design's widths. The window's thousands of tests pin their clicks to the canvas the
     /// older widths left, so they keep those; a test of the layout asks for the design's.
+    /// Whether the column shows the fixed "Essential" list (Select, Model, Annotate, Modify) rather than a ribbon tab's panels. The
+    /// tabs stay what they were, under "More tools".
+    static ESSENTIAL: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+    /// A tool drawn disabled without a disabled `Ui` (see `essential_tools`).
+    static FORCED_OFF: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     #[cfg(test)]
     static DESIGN_WIDTHS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
@@ -103,4 +108,21 @@ pub fn tools_width() -> f32 {
 /// How wide the right side (Settings over the Navigator) starts: the design's 264 px.
 pub fn right_width() -> f32 {
     if legacy() { 302.0 } else { 264.0 }
+}
+
+/// Whether the Tools palette lists the essential tools, in the design's layout.
+pub fn essential() -> bool {
+    design_widths() && ESSENTIAL.with(std::cell::Cell::get)
+}
+
+pub fn set_essential(on: bool) {
+    ESSENTIAL.with(|e| e.set(on));
+}
+
+pub fn force_off(on: bool) {
+    FORCED_OFF.with(|e| e.set(on));
+}
+
+pub fn forced_off() -> bool {
+    FORCED_OFF.with(std::cell::Cell::get)
 }
