@@ -564,8 +564,8 @@ pub(crate) fn panel(ui: &mut Ui, title: &str, mut add: impl FnMut(&mut Ui)) {
                 label.widget_info(|| WidgetInfo::labeled(Role::Label, true, t(title)));
                 let at = r.left_bottom() - vec2(0.0, 6.0);
                 if crate::tool_box::design_widths() {
-                    // The design's group title: Inter semibold, in the text's ink.
-                    ui.painter().text(at, Align2::LEFT_BOTTOM, t(title), crate::style::semibold(11.5), pal().text);
+                    // The design's group title: small, Inter semibold, muted (#595959).
+                    ui.painter().text(at, Align2::LEFT_BOTTOM, t(title), crate::style::semibold(10.5), pal().muted);
                 } else {
                     ui.painter().text(at, Align2::LEFT_BOTTOM, t(title), FontId::proportional(11.5), pal().muted);
                 }

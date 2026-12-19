@@ -5943,6 +5943,7 @@ impl BimApp {
         // buttons on the left and, where the window draws its own title bar, the caption buttons on the right; else as near it
         // as that room allows, and cut short where even it is too little.
         let gap = 12.0;
+        let design = tool_box::design_widths();
         // Which palettes show, in both profiles, at the bar's right end where an editor keeps its layout's buttons: a closed
         // palette comes back from here, the Tools palette too, which has no shortcut. The title's middle stays the window's.
         let end = ui.max_rect().right() + if self.own_bar() { 8.0 - 3.0 * titlebar::BUTTON_WIDTH } else { 0.0 } - 4.0;
@@ -5951,6 +5952,10 @@ impl BimApp {
         egui::Popup::menu(&palettes).show(|ui| self.palette_switches(ui));
         let right = at.left() - gap;
         let left = row.right() + gap;
+        // The design's bar has no title: it would repeat the tab.
+        if design {
+            return;
+        }
         let mut title = egui::text::LayoutJob::simple_singleline(
             self.family_title().unwrap_or_else(|| self.bar_title(view, (right - left).max(0.0), ui.ctx())),
             FontId::proportional(12.5),
