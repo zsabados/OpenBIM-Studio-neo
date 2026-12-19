@@ -538,13 +538,7 @@ impl BimApp {
             shown.height()
         };
         if compact {
-            // With the design's widths (`tool_box.rs`) the bar is the contextual strip of the view's top, 34 px tall; else a bar
-            // along its foot.
-            if crate::tool_box::design_widths() {
-                egui::Panel::top(id).frame(panel).show_separator_line(true).exact_size(34.0).show(ui, controls);
-            } else {
-                egui::Panel::bottom(id).frame(panel).show_separator_line(false).show(ui, controls);
-            }
+            egui::Panel::bottom(id).frame(panel).show_separator_line(false).show(ui, controls);
         } else {
             // A child that takes no room of the view's: over it, not after it, its foot on the view's foot. Its rows run down,
             // so it starts as high as it was tall last frame.

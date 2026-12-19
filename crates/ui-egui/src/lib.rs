@@ -6291,7 +6291,7 @@ impl BimApp {
                     };
                     let label = if plugin { label } else { t(&label).to_string() };
                     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), if icons { 2.0 } else { 18.0 }), Sense::hover());
-                    if !icons {
+                    if !menu {
                         ui.painter().text(r.left_center(), Align2::LEFT_CENTER, label, style::semibold(13.0), pal().text);
                     }
                     ribbon::rows(ui, |ui| self.tab_content(ui, open));
@@ -6306,12 +6306,19 @@ impl BimApp {
         let icon = TABS.iter().find(|(t, ..)| *t == open).map_or(Icon::Code, |(_, _, icon)| *icon);
         let label = TABS.iter().find(|(t, ..)| *t == open).map_or("Tools", |(_, label, _)| *label);
         // Not a tool: an outlined button with the tab's icon and a caret, named for the tab in its hover text.
-        let (rect, r) = ui.allocate_exact_size(vec2(ui.available_width().clamp(29.0, 60.0), 26.0), Sense::click());
+        // With names (148 px) it is a dropdown that names the tab; in the icon widths, its icon and a caret.
+        let named = !tool_box::icons_only();
+        let width = if named { ui.available_width() } else { ui.available_width().clamp(29.0, 60.0) };
+        let (rect, r) = ui.allocate_exact_size(vec2(width, 28.0), Sense::click());
         r.widget_info(|| WidgetInfo::selected(Role::Button, true, false, t(label)));
         let fill = if r.hovered() { pal().hover_fill } else { Color32::TRANSPARENT };
-        ui.painter().rect(rect, 6.0, fill, Stroke::new(1.0, pal().border), StrokeKind::Inside);
-        icons::paint(ui.painter(), icon, Rect::from_center_size(rect.center() - vec2(5.0, 0.0), vec2(16.0, 16.0)), pal().icon);
-        let c = rect.center() + vec2(8.0, 1.0);
+        ui.painter().rect(rect, 5.0, fill, Stroke::new(1.0, pal().border), StrokeKind::Inside);
+        let at = if named { rect.left_center() + vec2(16.0, 0.0) } else { rect.center() - vec2(5.0, 0.0) };
+        icons::paint(ui.painter(), icon, Rect::from_center_size(at, vec2(16.0, 16.0)), pal().icon);
+        if named {
+            ui.painter().text(rect.left_center() + vec2(32.0, 0.0), Align2::LEFT_CENTER, t(label), style::semibold(12.5), pal().text);
+        }
+        let c = if named { rect.right_center() - vec2(12.0, -1.0) } else { rect.center() + vec2(8.0, 1.0) };
         ui.painter().add(egui::Shape::convex_polygon(
             vec![c + vec2(-3.0, -1.5), c + vec2(3.0, -1.5), c + vec2(0.0, 2.0)],
             pal().muted,

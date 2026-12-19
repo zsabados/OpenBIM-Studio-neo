@@ -680,6 +680,9 @@ pub fn semibold_for(p: &egui::Painter, size: f32) -> FontId {
     }
 }
 
+/// How much of its size Inter is drawn at (see `fonts`).
+const INTER_SCALE: f32 = 0.96;
+
 const SEMIBOLD: &str = "inter-semibold";
 
 /// Every family the window's text is set in. A font meant for all the text (the Chinese one) joins each: egui does not fall back
@@ -707,7 +710,10 @@ fn fonts() -> FontDefinitions {
     for (name, bytes, family) in
         [("inter", INTER_REGULAR, FontFamily::Proportional), (SEMIBOLD, INTER_SEMIBOLD, FontFamily::Name(SEMIBOLD.into()))]
     {
-        fonts.font_data.insert(name.to_owned(), Arc::new(FontData::from_static(bytes)));
+        // Inter sets about 7% wider than IBM Plex Sans, which the ribbon, the palettes and the title bar were laid out in: drawn at 96%
+        // it takes the room Plex took, and its taller x-height keeps the text as readable.
+        let data = FontData::from_static(bytes).tweak(egui::FontTweak { scale: INTER_SCALE, ..Default::default() });
+        fonts.font_data.insert(name.to_owned(), Arc::new(data));
         fonts.families.insert(family, std::iter::once(name.to_owned()).chain(behind.iter().cloned()).collect());
     }
     fonts.font_data.insert("plex-mono".to_owned(), Arc::new(FontData::from_static(PLEX_MONO)));

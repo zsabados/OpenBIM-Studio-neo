@@ -563,7 +563,12 @@ pub(crate) fn panel(ui: &mut Ui, title: &str, mut add: impl FnMut(&mut Ui)) {
                 let (r, label) = ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::click());
                 label.widget_info(|| WidgetInfo::labeled(Role::Label, true, t(title)));
                 let at = r.left_bottom() - vec2(0.0, 6.0);
-                ui.painter().text(at, Align2::LEFT_BOTTOM, t(title), FontId::proportional(11.5), pal().muted);
+                if crate::tool_box::design_widths() {
+                    // The design's group title: Inter semibold, in the text's ink.
+                    ui.painter().text(at, Align2::LEFT_BOTTOM, t(title), crate::style::semibold(11.5), pal().text);
+                } else {
+                    ui.painter().text(at, Align2::LEFT_BOTTOM, t(title), FontId::proportional(11.5), pal().muted);
+                }
                 panel_menu_popup(&label, &key);
             }
         }

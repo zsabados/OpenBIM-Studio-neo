@@ -14,6 +14,7 @@ fn the_layout_in_three_looks() {
         for (width, mode) in [("44", Mode::OneColumn), ("76", Mode::TwoColumns), ("148", Mode::Names)] {
             crate::tool_box::set_mode(mode);
             let mut h = bimcraft(SAMPLE);
+            h.state_mut().scheme = crate::style::Scheme::OpenBim;
             h.ctx.set_theme(if dark { egui::ThemePreference::Dark } else { egui::ThemePreference::Light });
             h.set_size(vec2(1600., 1000.));
             h.run();
@@ -27,6 +28,7 @@ fn design(mode: crate::tool_box::Mode) -> Harness<'static, BimApp> {
     crate::tool_box::use_design_widths();
     crate::tool_box::set_mode(mode);
     let mut h = bimcraft(SAMPLE);
+    h.state_mut().scheme = crate::style::Scheme::OpenBim;
     h.set_size(vec2(1600., 1000.));
     h.run();
     h
@@ -92,15 +94,11 @@ fn two_columns_of_icons_put_two_tools_in_a_row() {
 }
 
 #[test]
-fn the_view_control_bar_is_a_strip_over_the_drawing_and_the_tab_is_flat() {
+fn the_view_control_bar_stays_under_the_drawing() {
     let h = design(crate::tool_box::Mode::TwoColumns);
     let view = h.state().view_rect;
     let scale = h.get_by_label("Scale").rect();
-    assert!(scale.top() < view.top() + 40.0, "the scale stands in the strip at the top of the view: {scale:?} over {view:?}");
-    assert!(scale.height() <= 34.0);
-    let tab =
-        h.get_all_by_label("Level 1").map(|n| n.rect()).filter(|r| r.top() < 80.0).next().expect("the view's tab");
-    assert!(tab.bottom() < scale.top(), "the tabs are above the strip");
+    assert!(scale.top() > view.center().y, "the scale stands in the bar at the foot of the view: {scale:?} in {view:?}");
 }
 
 #[test]
