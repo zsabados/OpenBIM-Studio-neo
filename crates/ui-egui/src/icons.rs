@@ -19,8 +19,9 @@ macro_rules! icon_names {
             /// Editable artwork used by the desktop and the SVG catalog exporter.
             pub const fn svg(self, compact: bool) -> &'static str {
                 match (self, compact) {
-                    $((Self::$name, true) => include_str!(concat!("../assets/icons/16/", stringify!($name), ".svg")),
-                      (Self::$name, false) => include_str!(concat!("../assets/icons/32/", stringify!($name), ".svg")),)*
+                    // Line icons: one 24x24 single-ink set for every size (assets/icons/24). The older
+                    // 16 (compact) and 32 (3D) sets stay in assets/icons for the catalog exporter's upstream layout.
+                    $((Self::$name, _) => include_str!(concat!("../assets/icons/24/", stringify!($name), ".svg")),)*
                 }
             }
             pub const fn name(self) -> &'static str {

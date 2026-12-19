@@ -28,6 +28,8 @@ pub(super) fn own(script: &str) -> Harness<'static, BimApp> {
         .with_step_dt(0.05)
         .build_ui_state(show, BimApp::new(session));
     h.state_mut().own_title_bar = true;
+    // The tests keep the profile's own colours: their cards are told apart by the panel fill, which the OpenBIM bar shares.
+    h.state_mut().scheme = crate::style::Scheme::Own;
     h.run();
     h
 }

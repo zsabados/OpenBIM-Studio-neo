@@ -117,6 +117,34 @@ pub const DARK: Palette = Palette {
     shadow: Color32::from_rgba_premultiplied(0, 0, 0, 110),
 };
 
+/// OpenBIM Studio's day theme, from its design system: white cards, hairline greys, text in three inks, and one blue (`#0D99FF`) for
+/// what is active. No tinted badges: the context colour is the blue itself, and the top bar is white like the cards.
+pub const OPENBIM: Palette = Palette {
+    accent: rgb(0x0D99FF),
+    accent_ink: rgb(0x0A6BB8),
+    hover: rgb(0x2984CA),
+    select_fill: rgb(0xE8F5FF),
+    hover_fill: rgb(0xF0F4F8),
+    text: rgb(0x1E1E1E),
+    muted: rgb(0x666666),
+    icon: rgb(0x333333),
+    panel: rgb(0xFFFFFF),
+    bar: rgb(0xFAFAFA),
+    control: rgb(0xF5F5F5),
+    border: rgb(0xDCDCDC),
+    error: rgb(0xC92A2A),
+    context: rgb(0x0A6BB8),
+    context_fill: rgb(0xE8F5FF),
+    on_context: rgb(0xFFFFFF),
+    surface: rgb(0xFFFFFF),
+    desk: rgb(0xE6E6E6),
+    app_bar: rgb(0xFFFFFF),
+    app_bar_text: rgb(0x1E1E1E),
+    app_bar_muted: rgb(0x595959),
+    app_bar_hover: rgb(0xF0F4F8),
+    shadow: Color32::from_rgba_premultiplied(9, 10, 12, 28),
+};
+
 /// Dracula's colours (the open theme by Zeno Rocha, MIT): its purple for the accent, its ground and lines for the cards.
 pub const DRACULA: Palette = Palette {
     accent: rgb(0xBD93F9),
@@ -195,20 +223,24 @@ pub const AMOLED: Palette = Palette {
 /// The colours a user picks over the profile's own: one of the presets (dark ones), or the profile's light and dark.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Scheme {
-    #[default]
+    /// The profile's own colours, light or dark as the system is.
     Own,
+    /// OpenBIM Studio's day theme, the default; dark, it is the profile's own dark.
+    #[default]
+    OpenBim,
     Dracula,
     Midnight,
     Amoled,
 }
 
 impl Scheme {
-    pub const PRESETS: [Scheme; 3] = [Scheme::Dracula, Scheme::Midnight, Scheme::Amoled];
+    pub const PRESETS: [Scheme; 4] = [Scheme::OpenBim, Scheme::Dracula, Scheme::Midnight, Scheme::Amoled];
 
     /// Its name, which is its label too: names, so never translated.
     pub fn name(self) -> &'static str {
         match self {
             Scheme::Own => "Own",
+            Scheme::OpenBim => "OpenBIM",
             Scheme::Dracula => "Dracula",
             Scheme::Midnight => "Midnight",
             Scheme::Amoled => "AMOLED",
@@ -219,6 +251,7 @@ impl Scheme {
     pub fn code(self) -> &'static str {
         match self {
             Scheme::Own => "own",
+            Scheme::OpenBim => "openbim",
             Scheme::Dracula => "dracula",
             Scheme::Midnight => "midnight",
             Scheme::Amoled => "amoled",
@@ -237,6 +270,7 @@ pub fn palette(dark: bool, look: Look) -> Palette {
         (true, Scheme::Dracula) => DRACULA,
         (true, Scheme::Midnight) => MIDNIGHT,
         (true, Scheme::Amoled) => AMOLED,
+        (false, Scheme::OpenBim) => OPENBIM,
         (false, _) => LIGHT,
         (true, _) => DARK,
     };

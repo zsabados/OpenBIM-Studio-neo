@@ -65,6 +65,9 @@ fn harness(script: &str, step: f32, profile: crate::style::Profile) -> Harness<'
     // The model a test starts on is what the window has open, not an unsaved change of the empty project before it.
     s.mark_saved();
     let mut app = BimApp::new(s);
+    // The window starts in the OpenBIM theme; the tests keep the profile's own colours, as they were written for (themes.rs
+    // tests the default).
+    app.scheme = crate::style::Scheme::Own;
     if profile == crate::style::Profile::Rev {
         (app.profile, app.docking) = (profile, crate::dock::Docking::revit());
     }
