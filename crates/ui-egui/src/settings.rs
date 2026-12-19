@@ -733,11 +733,11 @@ impl BimApp {
                 }
             }
         }
-        // The presets, dark ones: one picked puts the window dark in its colours.
+        // The presets: one picked puts the window in its colours, dark for all but OpenBIM's day theme.
         for scheme in Scheme::PRESETS {
             if ui.radio(self.scheme == scheme, scheme.name()).clicked() {
                 (self.light_canvas, self.scheme) = (false, scheme);
-                ui.ctx().set_theme(ThemePreference::Dark);
+                ui.ctx().set_theme(if scheme == Scheme::OpenBim { ThemePreference::Light } else { ThemePreference::Dark });
                 ui.ctx().request_repaint();
                 if menu {
                     ui.close();
