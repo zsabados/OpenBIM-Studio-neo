@@ -9113,18 +9113,17 @@ impl BimApp {
                 // How many elements are selected, by the selection filter: on a family's tab, of the
                 // family document's own selection. A click on it filters the selection.
                 let selected = self.active_family().map_or(self.selection.len(), |ed| ed.selected_count());
-                ui.label(format!(":{selected}"));
+                if selected > 0 || !tool_box::design_widths() {
+                    ui.label(format!(":{selected}"));
+                }
                 if tool_box::design_widths() {
                     // The design's right end, read from right to left: saved, the unit, the scale and the element count.
                     let unsaved = self.active_family().map_or_else(|| self.dirty(), |ed| ed.unsaved());
-                    let tone = if unsaved { pal().muted } else { pal().accent_ink };
-                    ui.label(RichText::new(t(if unsaved { "Unsaved" } else { "Saved" })).color(tone));
-                    ui.label(
-                        RichText::new(
-                            self.session.model.units.length_to(0.0, Some(0)).split_whitespace().last().unwrap_or_default().to_string(),
-                        )
-                        .color(pal().muted),
-                    );
+                    ui.label(RichText::new(t(if unsaved { "Unsaved" } else { "Saved" })).color(pal().muted));
+                    let unit = self.session.model.units.length_to(0.0, Some(0)).split_whitespace().last().unwrap_or_default().to_string();
+                    if unit.chars().any(char::is_alphabetic) {
+                        ui.label(RichText::new(unit).color(pal().muted));
+                    }
                     if self.graphic_view().is_some() {
                         let units = self.session.model.units;
                         let n = self.graphics_shown().scale_n(units);
