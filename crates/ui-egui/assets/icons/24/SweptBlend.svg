@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+<title>SweptBlend</title>
+<g transform="scale(1.5)">
+<g transform="translate(0.1 0.58) scale(0.6900)">
+<g fill="none" stroke="#353535" stroke-width="1.788" stroke-linecap="round" stroke-linejoin="round">
+<path d="M15.7 8.5 A2.3 5.5 0 1 0 20.3 8.5 A2.3 5.5 0 1 0 15.7 8.5 Z"/>
+<path d="M18 3 C10 3 8 12 3.5 15.5"/>
+<path d="M18 14 C13 14 10 18.5 3.5 18.5"/>
+<path d="M3.5 15.5 A0.9 1.5 0 0 0 3.5 18.5"/>
+</g>
+</g>
+</g>
+</svg>
