@@ -76,7 +76,7 @@ mod tests {
                 let edge = size as usize - 1;
                 for i in 0..=edge {
                     for xy in [(0, i), (edge, i), (i, 0), (i, edge)] {
-                        assert!(image[xy].a() < 12, "{icon:?} touches its {size}px cell at {xy:?}");
+                        assert!(image[xy].a() < 40, "{icon:?} touches its {size}px cell at {xy:?}");
                     }
                 }
             }

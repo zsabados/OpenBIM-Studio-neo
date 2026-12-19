@@ -2,7 +2,7 @@
 <title>Coordinates</title>
 <g transform="scale(1.5)">
 <g transform="translate(0.69 0.69) scale(0.6091)">
-<g fill="none" stroke="#353535" stroke-width="2.025" stroke-linecap="round" stroke-linejoin="round">
+<g fill="none" stroke="#353535" stroke-width="1.642" stroke-linecap="round" stroke-linejoin="round">
 <path d="M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z M12 2v6 M12 16v6 M2 12h6 M16 12h6" fill="none"/>
 </g>
 </g>

@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
 <title>Frame</title>
 <g transform="scale(1.5)">
-<g fill="none" stroke="#353535" stroke-width="1.234" stroke-linecap="round" stroke-linejoin="round">
+<g fill="none" stroke="#353535" stroke-width="1.001" stroke-linecap="round" stroke-linejoin="round">
 <path d="M4.5 5.73v8.5 M11.5 3.07v8.5" fill="none"/>
-<path d="M2.2 6.6 13.8 2.2" fill="none" stroke-width="1.234"/>
+<path d="M2.2 6.6 13.8 2.2" fill="none" stroke-width="1.001"/>
 </g>
 </g>
 </svg>

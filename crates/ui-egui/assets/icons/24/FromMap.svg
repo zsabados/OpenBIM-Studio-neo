@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
 <title>FromMap</title>
 <g transform="scale(1.5)">
-<g fill="none" stroke="#353535" stroke-width="1.234" stroke-linecap="round" stroke-linejoin="round">
+<g fill="none" stroke="#353535" stroke-width="1.001" stroke-linecap="round" stroke-linejoin="round">
 <path d="M2 14V8h4v6Z M6 14V3h4v11Z M10 14V9h4v5Z"/>
 </g>
 </g>

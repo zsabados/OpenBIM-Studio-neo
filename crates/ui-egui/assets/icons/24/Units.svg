@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
 <title>Units</title>
 <g transform="scale(1.5)">
-<g fill="none" stroke="#353535" stroke-width="1.234" stroke-linecap="butt" stroke-linejoin="round">
+<g fill="none" stroke="#353535" stroke-width="1.001" stroke-linecap="butt" stroke-linejoin="round">
 <rect x="1.6" y="3.5" width="12.8" height="9" rx="0.5"/>
 <rect x="3.5" y="5.5" width="2" height="4" rx="0.6"/>
 <path d="M7.5 9v2"/>

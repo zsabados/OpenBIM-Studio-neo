@@ -2,7 +2,7 @@
 <title>ZoomOut</title>
 <g transform="scale(1.5)">
 <g transform="translate(-0.26 -0.26) scale(0.6802)">
-<g fill="none" stroke="#353535" stroke-width="1.813" stroke-linecap="round" stroke-linejoin="round">
+<g fill="none" stroke="#353535" stroke-width="1.470" stroke-linecap="round" stroke-linejoin="round">
 <circle cx="10.3" cy="10.3" r="7" fill="none"/>
 <path d="M15.3 15.3 21 21 M7.3 10.3h6" fill="none"/>
 </g>

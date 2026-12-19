@@ -2,7 +2,7 @@
 <title>Camera</title>
 <g transform="scale(1.5)">
 <g transform="translate(-0.04 -0.38) scale(0.6700)">
-<g fill="none" stroke="#353535" stroke-width="1.842" stroke-linecap="round" stroke-linejoin="round">
+<g fill="none" stroke="#353535" stroke-width="1.494" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8h4l2-3h6l2 3h4v12H3z M15.7 14a3.7 3.7 0 1 1-7.4 0 3.7 3.7 0 0 1 7.4 0Z" fill="none"/>
 </g>
 </g>

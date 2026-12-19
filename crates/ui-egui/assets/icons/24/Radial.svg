@@ -2,7 +2,7 @@
 <title>Radial</title>
 <g transform="scale(1.5)">
 <g transform="translate(-0.53 -1.08) scale(0.7322)">
-<g fill="none" stroke="#353535" stroke-width="1.685" stroke-linecap="round" stroke-linejoin="round">
+<g fill="none" stroke="#353535" stroke-width="1.366" stroke-linecap="round" stroke-linejoin="round">
 <circle cx="11.5" cy="12.5" r="8" fill="none"/>
 <path d="M11.5 12.5 16.45 7.55 M13.25 7.95l3.2-.4-.4 3.2" fill="none"/>
 </g>
