@@ -1895,11 +1895,12 @@ fn list_row_in(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str, co
     let (label, tip) = (if context.is_empty() { t(label) } else { lang::tc(context, label) }.to_string(), t(tip));
     // The Tools palette in its icon widths (`tool_box.rs`): a tool is its icon alone, as many to a row as the column holds.
     if ribbon::in_palette() && tool_box::icons_only() && !ribbon::editing_tools() {
+        ribbon::rule(ui);
         let (rect, r) = ui.allocate_exact_size(vec2(29.0, 30.0), Sense::click());
         let enabled = ui.is_enabled();
         r.widget_info(|| WidgetInfo::selected(Role::Button, enabled, active, &label));
         let fill = match (active, r.hovered() && enabled) {
-            (true, _) => pal().select_fill,
+            (true, _) => pal().accent,
             (false, true) => pal().hover_fill,
             (false, false) => Color32::TRANSPARENT,
         };
@@ -1908,7 +1909,7 @@ fn list_row_in(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str, co
         if r.has_focus() {
             p.rect_stroke(rect, 6.0, style::focus_ring(), StrokeKind::Inside);
         }
-        let ink = own.unwrap_or(if active { pal().accent_ink } else { pal().icon });
+        let ink = if active { Color32::WHITE } else { own.unwrap_or(pal().icon) };
         icons::paint(p, icon, Rect::from_center_size(rect.center(), vec2(18.0, 18.0)), if enabled { ink } else { ink.gamma_multiply(0.4) });
         return r.on_hover_text(format!("{label}\n{tip}"));
     }
@@ -1917,7 +1918,10 @@ fn list_row_in(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str, co
     let (rect, r) = ui.allocate_exact_size(vec2(width, 30.0), Sense::click());
     let enabled = ui.is_enabled();
     r.widget_info(|| WidgetInfo::selected(Role::Button, enabled, active, &label));
+    // In the Tools palette with the design's widths the tool in hand is a solid bar of the accent, its icon and name white.
+    let solid = active && ribbon::in_palette() && tool_box::design_widths();
     let fill = match (active, r.hovered() && enabled) {
+        (true, _) if solid => pal().accent,
         (true, _) => pal().select_fill,
         (false, true) => pal().hover_fill,
         (false, false) => Color32::TRANSPARENT,
@@ -1928,9 +1932,9 @@ fn list_row_in(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str, co
         p.rect_stroke(rect, 6.0, style::focus_ring(), StrokeKind::Inside);
     }
     let dim = |c: Color32| if enabled { c } else { c.gamma_multiply(0.4) };
-    let ink = own.unwrap_or(if active { pal().accent_ink } else { pal().icon });
+    let ink = if solid { Color32::WHITE } else { own.unwrap_or(if active { pal().accent_ink } else { pal().icon }) };
     icons::paint(p, icon, Rect::from_center_size(rect.left_center() + vec2(18.0, 0.0), vec2(16.0, 16.0)), dim(ink));
-    let text = own.unwrap_or(if active { pal().accent_ink } else { pal().text });
+    let text = if solid { Color32::WHITE } else { own.unwrap_or(if active { pal().accent_ink } else { pal().text }) };
     p.text(rect.left_center() + vec2(38.0, 0.0), Align2::LEFT_CENTER, label, FontId::proportional(13.0), dim(text));
     if ribbon::editing_tools() {
         return edit_tool(ui, r, rect, name);

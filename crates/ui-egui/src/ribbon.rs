@@ -56,6 +56,8 @@ impl Seen {
 
 thread_local! {
     /// Whether the tools drawn now are a panel's list: rows of an icon and its name, not the ribbon's buttons.
+    /// The name of the panel whose rule waits for its first tool (icon widths).
+    static PANEL_RULE: Cell<Option<String>> = const { Cell::new(None) };
     static LISTING: Cell<bool> = const { Cell::new(false) };
     /// Whether the rows drawn now are BIMCraft's Tools palette, each panel's under its name ([`rows`]).
     static IN_PALETTE: Cell<bool> = const { Cell::new(false) };
@@ -107,6 +109,17 @@ thread_local! {
     static FITTED: Cell<bool> = const { Cell::new(true) };
 }
 
+/// In the icon widths, draws the rule a panel owes its first tool (see [`panel`]), once.
+pub(crate) fn rule(ui: &mut Ui) {
+    if let Some(name) = PANEL_RULE.with(Cell::take) {
+        ui.end_row();
+        let (r, label) = ui.allocate_exact_size(vec2(ui.available_width().max(8.0), 8.0), Sense::hover());
+        label.widget_info(|| WidgetInfo::labeled(Role::Label, true, &name));
+        ui.painter().hline(r.x_range().shrink(4.0), r.center().y, Stroke::new(1.0, pal().border));
+        ui.end_row();
+    }
+}
+
 /// Whether the tools drawn now go in a panel's list.
 pub(crate) fn listing() -> bool {
     LISTING.with(Cell::get)
@@ -130,12 +143,15 @@ pub(crate) fn rows(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
     IN_TOOLS.with(|i| i.set(true));
     if crate::tool_box::icons_only() {
         // Icons alone: as many to a row as the column holds.
+        // A row is as tall as its tallest icon: a line with none (a panel's rule, a block with nothing shown) is only its own
+        // height. The wrapped layout takes its first line's height from this, so it is set before the layout is made.
+        let tall = ui.spacing().interact_size.y;
+        ui.spacing_mut().interact_size.y = 1.0;
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
-            // A row is as tall as its tallest icon: an empty line (a panel's rule) is only its own height.
-            ui.spacing_mut().interact_size.y = 1.0;
             add(ui);
         });
+        ui.spacing_mut().interact_size.y = tall;
     } else {
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
@@ -538,12 +554,9 @@ pub(crate) fn panel(ui: &mut Ui, title: &str, mut add: impl FnMut(&mut Ui)) {
                 }
                 panel_menu_popup(&r, &key);
             } else if crate::tool_box::icons_only() {
-                // Icons alone: the panel's name is a rule between its tools and the next's (still named for screen readers).
-                ui.end_row();
-                let (r, label) = ui.allocate_exact_size(vec2(ui.available_width().max(8.0), 10.0), Sense::hover());
-                label.widget_info(|| WidgetInfo::labeled(Role::Label, true, t(title)));
-                ui.painter().hline(r.x_range().shrink(4.0), r.center().y, Stroke::new(1.0, pal().border));
-                ui.end_row();
+                // Icons alone: the panel's name is a rule over its first tool, drawn with that tool (`rule`), so a panel with no
+                // tool shown leaves no gap.
+                PANEL_RULE.with(|r| r.set(Some(t(title).to_string())));
             } else {
                 // Painted: a panel may be named as a tab is (the Structure tab's Structure panel), and its tools say the rest. Its
                 // name takes the right click that opens the panels menu, and names it for screen readers; a left click does nothing.
