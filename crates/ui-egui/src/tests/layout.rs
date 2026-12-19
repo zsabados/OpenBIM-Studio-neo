@@ -29,6 +29,10 @@ fn the_layout_in_three_looks() {
                 h.state_mut().tab = crate::Tab::View;
                 h.run();
                 h.render().unwrap().save(std::path::Path::new(&folder).join(format!("layout-{name}-disabled.png"))).unwrap();
+                // The start page, with the ASCII landscape and the bar's menus.
+                h.state_mut().toggle_home();
+                h.run();
+                h.render().unwrap().save(std::path::Path::new(&folder).join(format!("layout-{name}-home.png"))).unwrap();
             }
         }
     }

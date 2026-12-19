@@ -367,7 +367,11 @@ impl BimApp {
     fn start_hero(&self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             let (rect, _) = ui.allocate_exact_size(vec2(64.0, 64.0), Sense::hover());
-            logo(ui, rect);
+            if crate::tool_box::design_widths() {
+                crate::icons::paint_app(ui.painter(), rect, pal().accent);
+            } else {
+                logo(ui, rect);
+            }
             ui.add_space(14.0);
             ui.vertical(|ui| {
                 ui.add_space(4.0);
@@ -653,6 +657,11 @@ fn shade(hot: bool) -> Color32 {
 fn backdrop(ui: &Ui) {
     let r = ui.max_rect();
     let p = ui.painter();
+    if crate::tool_box::design_widths() {
+        // The design's page: the ASCII landscape across it, from the top bar down, under the cards.
+        crate::ascii::paint(p, ui.ctx().content_rect(), r);
+        return;
+    }
     let grid = if style::dark() { Color32::from_white_alpha(5) } else { Color32::from_black_alpha(6) };
     let step = 28.0;
     let mut x = r.left();
