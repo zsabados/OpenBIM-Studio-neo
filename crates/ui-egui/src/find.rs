@@ -40,7 +40,10 @@ pub(crate) fn matches(label: &str, query: &str) -> bool {
 
 /// The Find button on BIMCraft's title bar: a search icon, its name, and Ctrl K.
 pub(crate) fn button(ui: &mut egui::Ui) -> egui::Response {
-    let (rect, r) = ui.allocate_exact_size(vec2(if crate::tool_box::design_widths() { 240.0 } else { 96.0 }, 24.0), Sense::click());
+    if crate::tool_box::design_widths() {
+        return design_button(ui);
+    }
+    let (rect, r) = ui.allocate_exact_size(vec2(96.0, 24.0), Sense::click());
     let name = t("Find");
     r.widget_info(|| WidgetInfo::labeled(Role::Button, true, name));
     let p = ui.painter();
@@ -58,6 +61,24 @@ pub(crate) fn button(ui: &mut egui::Ui) -> egui::Response {
     if said.right() + 4.0 + hint.size().x <= rect.right() - 6.0 {
         p.galley(egui::pos2(rect.right() - 6.0 - hint.size().x, rect.center().y - hint.size().y / 2.0), hint, pal().app_bar_muted);
     }
+    r.on_hover_text(t("Find a tool, a view or a setting (Ctrl+K)"))
+}
+
+/// The design's search: a white pill with a #DCDCDC border, as the menus beside it, its name and its shortcut.
+fn design_button(ui: &mut egui::Ui) -> egui::Response {
+    let name = t("Find a command");
+    let (rect, r) = ui.allocate_exact_size(vec2(190.0, 26.0), Sense::click());
+    r.widget_info(|| WidgetInfo::labeled(Role::Button, true, name));
+    let p = ui.painter();
+    let fill =
+        if r.hovered() { egui::Color32::from_rgb(0xF0, 0xF4, 0xF8) } else { egui::Color32::from_rgba_unmultiplied(255, 255, 255, 245) };
+    p.rect(rect, 5.0, fill, egui::Stroke::new(1.0, egui::Color32::from_rgb(0xDC, 0xDC, 0xDC)), egui::StrokeKind::Inside);
+    if r.has_focus() {
+        p.rect_stroke(rect, 5.0, crate::style::focus_ring(), egui::StrokeKind::Inside);
+    }
+    let font = egui::FontId::proportional(12.0);
+    let said = p.text(rect.left_center() + vec2(10.0, 0.0), Align2::LEFT_CENTER, name, font.clone(), pal().text);
+    p.text(said.right_center() + vec2(10.0, 0.0), Align2::LEFT_CENTER, "Ctrl+K", egui::FontId::monospace(10.5), pal().muted);
     r.on_hover_text(t("Find a tool, a view or a setting (Ctrl+K)"))
 }
 
