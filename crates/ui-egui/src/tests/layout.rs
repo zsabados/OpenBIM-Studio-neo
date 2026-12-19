@@ -31,6 +31,7 @@ fn the_layout_in_three_looks() {
                 h.render().unwrap().save(std::path::Path::new(&folder).join(format!("layout-{name}-disabled.png"))).unwrap();
                 // The start page, with the ASCII landscape and the bar's menus.
                 h.state_mut().toggle_home();
+                h.set_size(vec2(1196., 700.));
                 h.run();
                 h.render().unwrap().save(std::path::Path::new(&folder).join(format!("layout-{name}-home.png"))).unwrap();
             }
@@ -153,4 +154,16 @@ fn the_essential_list_stands_first_and_more_tools_keeps_every_tab() {
     h.run();
     assert!(h.query_by_label("Curtain Wall").is_some(), "the Architecture tab's own list is back");
     crate::tool_box::set_essential(true);
+}
+
+#[test]
+fn the_start_page_is_two_cards_with_four_pills_and_no_old_names() {
+    let mut h = design(crate::tool_box::Mode::TwoColumns);
+    h.state_mut().toggle_home();
+    h.run();
+    for label in ["New project", "Open .ifc file…", "Import standards…", "Settings"] {
+        assert!(h.query_by_label_contains(label).is_some(), "the start card lacks {label}");
+    }
+    assert!(h.query_by_label_contains("BIMCraft").is_none(), "no BIMCraft on the start page");
+    assert!(h.query_by_label_contains("MODELS").is_none() && h.query_by_label_contains("Back").is_none());
 }

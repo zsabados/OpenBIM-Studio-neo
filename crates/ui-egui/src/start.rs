@@ -26,6 +26,9 @@ use crate::{BimApp, Pending};
 /// Where the source code is.
 pub const SOURCE: &str = "https://github.com/IPedrax/BIMCraft";
 /// A tile's picture, px (drawn at twice that, for sharp screens).
+#[path = "start_design.rs"]
+mod design;
+
 const THUMB: [u32; 2] = [232, 136];
 /// A project file bigger than this gets no picture: drawing one would hold the thread too long.
 const MAX_THUMB_FILE: u64 = 32 << 20;
@@ -287,10 +290,26 @@ impl BimApp {
         self.draw_pictures(&ctx);
         self.look_at_files(&ctx);
         let mut click = None;
-        let bar = Frame::new().fill(pal().bar).inner_margin(egui::Margin::symmetric(20, 8)).stroke(Stroke::new(1.0, pal().border));
-        Panel::bottom("start-footer").frame(bar).show(ui, |ui| self.start_footer(ui, &mut click));
+        let design = crate::tool_box::design_widths();
+        let bar = if design {
+            // One line of 26 px, the text 11 px in #595959, as the board's status bar.
+            Frame::new().fill(pal().surface).inner_margin(egui::Margin::symmetric(16, 4)).stroke(Stroke::new(1.0, pal().border))
+        } else {
+            Frame::new().fill(pal().bar).inner_margin(egui::Margin::symmetric(20, 8)).stroke(Stroke::new(1.0, pal().border))
+        };
+        Panel::bottom("start-footer").frame(bar).show(ui, |ui| {
+            if design {
+                ui.style_mut().override_font_id = Some(FontId::proportional(11.0));
+                ui.visuals_mut().override_text_color = Some(Color32::from_rgb(0x59, 0x59, 0x59));
+            }
+            self.start_footer(ui, &mut click)
+        });
         egui::CentralPanel::default().frame(Frame::NONE.fill(pal().panel)).show(ui, |ui| {
             backdrop(ui);
+            if crate::tool_box::design_widths() {
+                ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| self.start_design(ui, &mut click));
+                return;
+            }
             ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 let full = ui.available_width();
                 let width = (full - 64.0).clamp(320.0, 1180.0);
@@ -368,14 +387,15 @@ impl BimApp {
         ui.horizontal(|ui| {
             let (rect, _) = ui.allocate_exact_size(vec2(64.0, 64.0), Sense::hover());
             if crate::tool_box::design_widths() {
-                crate::icons::paint_app(ui.painter(), rect, pal().accent);
+                crate::icons::paint_app(ui.painter(), rect, pal().text);
             } else {
                 logo(ui, rect);
             }
             ui.add_space(14.0);
             ui.vertical(|ui| {
                 ui.add_space(4.0);
-                ui.label(RichText::new("BIMCraft").font(FontId::proportional(34.0)).strong().color(pal().text));
+                let name = if crate::tool_box::design_widths() { "OpenBIM Studio" } else { "BIMCraft" };
+                ui.label(RichText::new(name).font(FontId::proportional(34.0)).strong().color(pal().text));
                 ui.label(RichText::new(t("Building information modelling, open and free.")).size(15.0).color(pal().muted));
             });
         });
@@ -389,10 +409,12 @@ impl BimApp {
             *click = Some(Click::New);
         }
         ui.add_space(10.0);
-        let what = if self.revit.is_some() {
-            msg!("A BIMCraft project, an IFC or a Revit file.")
-        } else {
-            msg!("A BIMCraft project or an IFC file.")
+        let named = crate::tool_box::design_widths();
+        let what = match (self.revit.is_some(), named) {
+            (true, false) => msg!("A BIMCraft project, an IFC or a Revit file."),
+            (false, false) => msg!("A BIMCraft project or an IFC file."),
+            (true, true) => msg!("An OpenBIM Studio project, an IFC or a Revit file."),
+            (false, true) => msg!("An OpenBIM Studio project or an IFC file."),
         };
         if action(ui, Icon::Open, msg!("Open…"), what, &format!("{cmd}O")).clicked() {
             *click = Some(Click::Open);
@@ -433,6 +455,16 @@ impl BimApp {
         let files: Vec<(String, PathBuf)> = self.recent.labels().into_iter().zip(self.recent.paths().iter().cloned()).collect();
         if files.is_empty() {
             let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 150.0), Sense::hover());
+            if crate::tool_box::design_widths() {
+                // Opaque white, so the landscape behind the page stays behind it.
+                ui.painter().rect(
+                    rect.shrink(1.0),
+                    CornerRadius::same(12),
+                    pal().surface,
+                    Stroke::new(1.0, pal().border),
+                    StrokeKind::Inside,
+                );
+            }
             dashed(ui, rect.shrink(1.0));
             let inner = Rect::from_center_size(rect.center(), vec2(rect.width(), 48.0));
             ui.scope_builder(UiBuilder::new().max_rect(inner).layout(Layout::top_down(Align::Center)), |ui| {
@@ -627,7 +659,11 @@ fn action(ui: &mut Ui, icon: Icon, title: &str, hint: &str, keys: &str) -> Respo
     p.text(at - vec2(0.0, 10.0), Align2::LEFT_CENTER, &title, FontId::proportional(15.5), pal().text);
     p.text(at + vec2(0.0, 11.0), Align2::LEFT_CENTER, t(hint), FontId::proportional(12.0), pal().muted);
     if !keys.is_empty() {
-        p.text(pos2(rect.right() - 14.0, rect.top() + 16.0), Align2::RIGHT_CENTER, keys, FontId::monospace(11.0), pal().muted);
+        // At the card's top right, or at its foot where a long title would run under it.
+        let title_end = p.layout_no_wrap(title.clone(), FontId::proportional(15.5), pal().text).size().x + at.x;
+        let key_w = p.layout_no_wrap(keys.to_string(), FontId::monospace(11.0), pal().muted).size().x;
+        let y = if title_end + 12.0 > rect.right() - 14.0 - key_w { rect.bottom() - 14.0 } else { rect.top() + 16.0 };
+        p.text(pos2(rect.right() - 14.0, y), Align2::RIGHT_CENTER, keys, FontId::monospace(11.0), pal().muted);
     }
     r.on_hover_text(t(hint))
 }

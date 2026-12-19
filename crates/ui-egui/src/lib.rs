@@ -6743,9 +6743,13 @@ impl BimApp {
 
     /// The design's bar logo: the program's line monogram, no ground. A click goes Home.
     fn design_logo(&mut self, ui: &mut Ui) {
-        let (rect, r) = ui.allocate_exact_size(vec2(28.0, 26.0), Sense::click());
+        // The reference's button: 38 x 36, the icon 20 px in the text's ink (the SVG's currentColor), a ground of its own over the
+        // landscape, #F0F4F8 under the pointer.
+        let (rect, r) = ui.allocate_exact_size(vec2(38.0, 36.0), Sense::click());
         r.widget_info(|| WidgetInfo::labeled(Role::Button, true, "Home"));
-        icons::paint_app(ui.painter(), Rect::from_center_size(rect.center(), vec2(22.0, 22.0)), pal().accent);
+        let ground = if r.hovered() { Color32::from_rgb(0xF0, 0xF4, 0xF8) } else { pal().surface };
+        ui.painter().rect_filled(rect, 5.0, ground);
+        icons::paint_app(ui.painter(), Rect::from_center_size(rect.center(), vec2(20.0, 20.0)), pal().text);
         if r.on_hover_text("Home").clicked() {
             self.toggle_home();
         }
