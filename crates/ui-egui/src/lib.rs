@@ -1905,7 +1905,7 @@ fn list_row_in(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str, co
         let columns = if tool_box::mode() == tool_box::Mode::TwoColumns { 2.0 } else { 1.0 };
         let wide = (ui.max_rect().width() / columns).floor().clamp(24.0, 36.0);
         let (rect, r) = ui.allocate_exact_size(vec2(wide, 30.0), Sense::click());
-        let enabled = ui.is_enabled();
+        let enabled = ui.is_enabled() && !tool_box::forced_off();
         r.widget_info(|| WidgetInfo::selected(Role::Button, enabled, active, &label));
         let fill = match (active, r.hovered() && enabled) {
             (true, _) => pal().accent,
@@ -1924,7 +1924,7 @@ fn list_row_in(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str, co
     // A panel's list is at least a menu wide; the Tools palette's rows are as wide as its column.
     let width = if ribbon::in_palette() { ui.available_width() } else { ui.available_width().max(200.0) };
     let (rect, r) = ui.allocate_exact_size(vec2(width, 30.0), Sense::click());
-    let enabled = ui.is_enabled();
+    let enabled = ui.is_enabled() && !tool_box::forced_off();
     r.widget_info(|| WidgetInfo::selected(Role::Button, enabled, active, &label));
     // In the Tools palette with the design's widths the tool in hand is a solid bar of the accent, its icon and name white.
     let solid = active && ribbon::in_palette() && tool_box::design_widths();
@@ -5882,7 +5882,14 @@ impl BimApp {
                     // The design's monogram, in the accent, in place of the house.
                     let (rect, r) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
                     r.widget_info(|| WidgetInfo::labeled(Role::Button, true, "Home"));
-                    ui.painter().text(rect.center(), Align2::CENTER_CENTER, "O", style::semibold(18.0), pal().accent);
+                    // A line logo in the accent: a house outline with a door, no fill.
+                    let c = rect.center();
+                    let line = Stroke::new(1.6, pal().accent);
+                    let roof = [vec2(-9.0, -1.0), vec2(0.0, -9.0), vec2(9.0, -1.0)];
+                    ui.painter().add(egui::Shape::line(roof.iter().map(|d| c + *d).collect(), line));
+                    let walls = [vec2(-6.5, -3.0), vec2(-6.5, 8.0), vec2(6.5, 8.0), vec2(6.5, -3.0)];
+                    ui.painter().add(egui::Shape::line(walls.iter().map(|d| c + *d).collect(), line));
+                    ui.painter().rect_stroke(Rect::from_center_size(c + vec2(0.0, 4.0), vec2(4.0, 8.0)), 1.0, line, StrokeKind::Middle);
                     if r.on_hover_text("Home").clicked() {
                         self.toggle_home();
                     }
@@ -6340,8 +6347,12 @@ impl BimApp {
                     ribbon::set_tab("Modify");
                     ribbon::rows(ui, |ui| self.modify_tab(ui));
                 }
-                // The Modify tab is what the contextual rows already are.
-                if open != Tab::Modify || context.is_none() {
+                if foot && tool_box::essential() {
+                    ribbon::set_tab("Essential");
+                    ribbon::begin_tab();
+                    ribbon::rows(ui, |ui| self.essential_tools(ui));
+                } else if open != Tab::Modify || context.is_none() {
+                    // The Modify tab is what the contextual rows already are.
                     ui.add_space(8.0);
                     // Painted: the rail's button already names it for screen readers.
                     let (label, plugin) = match open {
@@ -6387,9 +6398,17 @@ impl BimApp {
         ));
         let r = r.on_hover_text(t(shown_label));
         Popup::menu(&r).width(190.0).show(|ui| {
+            if tool_box::design_widths() {
+                if ui.radio(tool_box::essential(), t(msg!("Essential"))).clicked() {
+                    tool_box::set_essential(true);
+                    ui.close();
+                }
+                ui.separator();
+            }
             for (tab, label, icon) in TABS {
                 ui.horizontal(|ui| {
-                    if rail_button(ui, icon, label, tab == open).clicked() {
+                    if rail_button(ui, icon, label, tab == open && !tool_box::essential()).clicked() {
+                        tool_box::set_essential(false);
                         self.tab = tab;
                         ui.close();
                     }
@@ -6630,6 +6649,85 @@ impl BimApp {
             None => {}
         }
         on_name
+    }
+
+    /// The design's fixed list, in the order of what an architect does: select, model, annotate, modify. Every tab stays
+    /// where it was, under "More tools".
+    fn essential_tools(&mut self, ui: &mut Ui) {
+        self.select_panel(ui);
+        self.tools(
+            ui,
+            msg!("Model"),
+            &[
+                (Icon::Wall, "Wall", msg!("Wall (WA): each click builds a wall; Enter or Esc ends the chain"), Tool::Wall(Vec::new())),
+                (Icon::Door, "Door", msg!("Door (DR): click a wall"), Tool::Door),
+                (Icon::Window, "Window", msg!("Window (WN): click a wall"), Tool::Window),
+                (Icon::Floor, "Floor", msg!("Floor: click inside the walls to floor them"), Tool::Floor),
+                (Icon::Column, "Column", msg!("Column (CL): click where it stands"), Tool::Column),
+                (Icon::Roof, "Roof", msg!("Roof by Footprint: click inside the walls to roof them, on the level above"), Tool::Roof),
+                (Icon::Level, "Level", msg!("Level (LL): a new level at an elevation"), Tool::Level),
+            ],
+        );
+        self.tools(
+            ui,
+            msg!("Annotate"),
+            &[
+                (Icon::Room, "Room", msg!("Room (RM): click inside walls"), Tool::Room),
+                (
+                    Icon::Dimension,
+                    "Dimension",
+                    msg!("Dimension: click the points to measure, then where the line goes"),
+                    Tool::Dimension(DimMode::Aligned, Vec::new()),
+                ),
+                (Icon::Tag, "Tag by Category", msg!("Tag by Category: click an element to tag it"), Tool::Tag),
+                (Icon::Text, "Text", msg!("Text (TX): type the note in the Options Bar, then click where it goes"), Tool::Text),
+            ],
+        );
+        // The tools that take the selection stand disabled while there is none: shown, never hidden.
+        let some = !self.selection.is_empty();
+        let modify: [(Icon, &str, &str, Tool); 7] = [
+            (Icon::Move, "Move", msg!("Move (MV): click a base point, then where it goes"), Tool::Move(None)),
+            (Icon::Copy, "Copy", msg!("Copy (CO): click a base point, then where the copy goes"), Tool::Copy(None)),
+            (
+                Icon::Rotate,
+                "Rotate",
+                msg!("Rotate (RO): click the angle's start, then its end"),
+                Tool::Rotate { centre: P2(0.0, 0.0), start: None, place: false },
+            ),
+            (
+                Icon::MirrorPick,
+                "Mirror",
+                msg!("Mirror, Pick Axis (MM): pick a wall or grid to mirror across"),
+                Tool::Mirror { draw: false, start: None },
+            ),
+            (Icon::Align, "Align", msg!("Align (AL): pick a reference line, then what to line up with it"), Tool::Align(None)),
+            (
+                Icon::TrimSingle,
+                "Trim/Extend",
+                msg!("Trim/Extend Single Element: pick the line to trim or extend to, then the line to change, on the part to keep"),
+                Tool::TrimTo { boundary: None, many: false },
+            ),
+            (
+                Icon::Measure,
+                "Measure",
+                msg!("Measure (ME): click two points; their length and angle read beside the ruler between them"),
+                Tool::Measure(None),
+            ),
+        ];
+        panel(ui, msg!("Modify"), |ui| {
+            for (icon, label, tip, tool) in modify.iter().cloned() {
+                let needs_selection = label != "Measure";
+                let active = structure::same_tool(&self.tool, &tool);
+                // Drawn disabled through `tool_box::force_off`, not a disabled child: the icon widths' wrapped row keeps its tools.
+                let usable = some || !needs_selection;
+                tool_box::force_off(!usable);
+                let clicked = big_button(ui, icon, label, active, tip).clicked() && usable;
+                tool_box::force_off(false);
+                if clicked {
+                    self.set_tool(tool);
+                }
+            }
+        });
     }
 
     fn massing_tab(&mut self, ui: &mut Ui) {
@@ -9157,6 +9255,10 @@ impl BimApp {
                     if ui.add_enabled_ui(usable, |ui| editor::selection::face_toggle(ui, on)).inner.clicked() {
                         self.select_by_face = !on;
                     }
+                }
+                if self.canvas.cursor.is_none() && tool_box::design_widths() {
+                    // The design keeps the coordinates in the bar while the pointer is away.
+                    ui.monospace(RichText::new("x –  y –").color(pal().muted));
                 }
                 if let Some(p) = self.canvas.cursor {
                     let u = self.session.model.units;

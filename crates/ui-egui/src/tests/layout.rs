@@ -24,6 +24,7 @@ fn the_layout_in_three_looks() {
                 h.state_mut().open_3d(None);
                 h.run();
                 h.render().unwrap().save(std::path::Path::new(&folder).join(format!("layout-{name}-3d.png"))).unwrap();
+                // The Essential list (the window's start) in a plan.
                 // The View tab, whose Title Block, Place View and Tile Views stand disabled on a plan.
                 h.state_mut().tab = crate::Tab::View;
                 h.run();
@@ -128,4 +129,24 @@ fn the_tools_width_is_kept_by_the_settings_file() {
     again.state_mut().use_settings(file.clone());
     assert_eq!(crate::tool_box::mode(), Mode::OneColumn, "a window started on the file is as it was left");
     let _ = std::fs::remove_dir_all(file.parent().unwrap());
+}
+
+#[test]
+fn the_essential_list_stands_first_and_more_tools_keeps_every_tab() {
+    use crate::tool_box::Mode;
+    let mut h = design(Mode::Names);
+    for tool in ["Wall", "Door", "Window", "Floor", "Column", "Roof", "Level", "Room", "Dimension", "Text", "Measure"] {
+        assert!(h.query_by_label(tool).is_some(), "Essential lacks {tool}");
+    }
+    // The tools that take a selection stand there, disabled, with none.
+    let mv = h.query_by_label("Move").expect("Move is shown, not hidden");
+    assert!(mv.accesskit_node().is_disabled(), "Move waits for a selection");
+    // Wall is a tool of the list: a click picks it.
+    press(&mut h, "Wall");
+    assert!(matches!(h.state().tool, crate::Tool::Wall(_)));
+    // The tabs stay under More tools: choosing one leaves the Essential list.
+    crate::tool_box::set_essential(false);
+    h.run();
+    assert!(h.query_by_label("Curtain Wall").is_some(), "the Architecture tab's own list is back");
+    crate::tool_box::set_essential(true);
 }
