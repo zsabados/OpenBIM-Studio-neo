@@ -1729,6 +1729,20 @@ fn top_params(m: &Model, level: Id, top: Option<Option<Id>>, height: &str) -> Re
     }
 }
 
+/// In the new layout, a bar button in its own white container with a #DCDCDC border, as the menus beside it; as it was elsewhere.
+fn boxed<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+    if !tool_box::design_widths() {
+        return add(ui);
+    }
+    Frame::new()
+        .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 245))
+        .stroke(Stroke::new(1.0, Color32::from_rgb(0xDC, 0xDC, 0xDC)))
+        .corner_radius(5.0)
+        .inner_margin(Margin::symmetric(2, 0))
+        .show(ui, add)
+        .inner
+}
+
 /// A ribbon button: an icon over its label, tinted while its tool is on; as wide as its label, which breaks over two lines
 /// when one would make it wider than `WIDE`.
 fn big_button(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str) -> Response {
@@ -5925,11 +5939,11 @@ impl BimApp {
                         egui::Button::new(RichText::new(t("File")).color(pal().app_bar_text)).frame(false).min_size(vec2(44.0, 24.0));
                     MenuButton::from_button(file).ui(ui, |ui| self.file_menu(ui, &ctx));
                 }
-                if icon_button(ui, Icon::Open, "Open").clicked() {
+                if boxed(ui, |ui| icon_button(ui, Icon::Open, "Open")).clicked() {
                     self.guard(Pending::Open, &ctx);
                 }
                 // On a family tab, the family document's Save, as Revit saves the active document: never the project.
-                if icon_button(ui, Icon::Save, "Save").clicked() {
+                if boxed(ui, |ui| icon_button(ui, Icon::Save, "Save")).clicked() {
                     if self.active_family().is_some() {
                         self.family_save(false);
                     } else {
@@ -5937,11 +5951,11 @@ impl BimApp {
                     }
                 }
                 ui.separator();
-                ui.spacing_mut().item_spacing.x = 0.0;
+                ui.spacing_mut().item_spacing.x = if tool_box::design_widths() { 6.0 } else { 0.0 };
                 // A family document's Undo and Redo are its own: the project's steps are not offered while it is open.
                 let family = self.family_doc();
                 // While sketching, Undo takes back the sketch's last change, as Ctrl+Z does; the model's waits for Finish.
-                if icon_button(ui, Icon::Undo, "Undo").clicked() {
+                if boxed(ui, |ui| icon_button(ui, Icon::Undo, "Undo")).clicked() {
                     if family {
                         self.family_undo();
                     } else if self.sketch.is_some() {
@@ -5954,7 +5968,7 @@ impl BimApp {
                     self.steps_list(ui, false);
                 }
                 ui.add_space(4.0);
-                if icon_button(ui, Icon::Redo, "Redo").clicked() {
+                if boxed(ui, |ui| icon_button(ui, Icon::Redo, "Redo")).clicked() {
                     if family {
                         self.family_redo();
                     } else {
@@ -5966,16 +5980,16 @@ impl BimApp {
                 }
                 ui.spacing_mut().item_spacing.x = 8.0;
                 ui.separator();
-                if icon_button(ui, Icon::View3D, "Default 3D View").clicked() {
+                if boxed(ui, |ui| icon_button(ui, Icon::View3D, "Default 3D View")).clicked() {
                     self.open_3d(None);
                 }
                 ui.separator();
-                if icon_button(ui, Icon::Settings, "Settings").clicked() {
+                if boxed(ui, |ui| icon_button(ui, Icon::Settings, "Settings")).clicked() {
                     self.settings_page = Some(settings::Page::Interface);
                 }
                 // Close beside the gear, and the Find field narrower for it: the title's room stays as it was.
                 ui.add_space(-6.0);
-                self.agents_toggle(ui);
+                boxed(ui, |ui| self.agents_toggle(ui));
                 // Find and the project's scale, in both profiles: BIMCraft's Find a field's width, Rev's an icon among the others.
                 ui.separator();
                 if !tool_box::design_widths() {
@@ -5984,7 +5998,7 @@ impl BimApp {
                         self.find = Some(String::new());
                     }
                 }
-                self.scale_chip(ui);
+                boxed(ui, |ui| self.scale_chip(ui));
             })
             .response
             .rect;
@@ -6748,8 +6762,10 @@ impl BimApp {
         let (rect, r) = ui.allocate_exact_size(vec2(38.0, 36.0), Sense::click());
         r.widget_info(|| WidgetInfo::labeled(Role::Button, true, "Home"));
         let ground = if r.hovered() { Color32::from_rgb(0xF0, 0xF4, 0xF8) } else { pal().surface };
-        ui.painter().rect_filled(rect, 5.0, ground);
+        ui.painter().rect(rect, 5.0, ground, Stroke::new(1.0, Color32::from_rgb(0xDC, 0xDC, 0xDC)), StrokeKind::Inside);
         icons::paint_app(ui.painter(), Rect::from_center_size(rect.center(), vec2(20.0, 20.0)), pal().text);
+        // Apart from the menus: the logo stands in its own container.
+        ui.add_space(8.0);
         if r.on_hover_text("Home").clicked() {
             self.toggle_home();
         }
