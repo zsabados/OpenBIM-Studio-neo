@@ -360,8 +360,10 @@ pub fn contrast(a: Color32, b: Color32) -> f32 {
 /// How far the cards stand off the window's edges and each other, in the Floating layout.
 pub const GAP: i8 = 7;
 /// A card's corners, and a menu's or a dialog's.
-pub const CARD_RADIUS: u8 = 8;
-pub const WINDOW_RADIUS: u8 = 10;
+/// The design system's concentric radii: a control (5) sits in a menu or a card (9) that sits in a window (12).
+pub const CONTROL_RADIUS: u8 = 5;
+pub const CARD_RADIUS: u8 = 9;
+pub const WINDOW_RADIUS: u8 = 12;
 
 thread_local! {
     /// Whether this frame is drawn dark: each window draws on its own thread.
@@ -752,7 +754,7 @@ fn visuals(ctx: &Context, look: Look) {
             v.faint_bg_color = pal.bar;
             v.window_stroke = Stroke::new(1.0, pal.border);
             v.window_corner_radius = CornerRadius::same(WINDOW_RADIUS);
-            v.menu_corner_radius = CornerRadius::same(WINDOW_RADIUS);
+            v.menu_corner_radius = CornerRadius::same(CARD_RADIUS);
             // egui 0.38 stripes grids and tables by default; the window's properties and schedules keep their plain rows.
             v.grid.striped = false;
             v.table.striped = false;
@@ -762,7 +764,7 @@ fn visuals(ctx: &Context, look: Look) {
             v.selection.bg_fill = pal.select_fill;
             v.selection.stroke = Stroke::new(1.0, pal.accent);
             v.text_cursor.stroke = Stroke::new(2.0, pal.accent);
-            let radius = CornerRadius::same(4);
+            let radius = CornerRadius::same(CONTROL_RADIUS);
             for w in
                 [&mut v.widgets.noninteractive, &mut v.widgets.inactive, &mut v.widgets.hovered, &mut v.widgets.active, &mut v.widgets.open]
             {
@@ -826,6 +828,11 @@ mod tests {
 
     /// What the window draws one colour over another, in both themes. Text holds 4.5:1 (WCAG 1.4.3); an icon, a focus ring and
     /// the like hold 3:1 (1.4.11).
+    #[test]
+    fn the_corners_are_concentric_control_in_card_in_window() {
+        assert_eq!((CONTROL_RADIUS, CARD_RADIUS, WINDOW_RADIUS), (5, 9, 12), "the design system's 5, 9 and 12");
+    }
+
     #[test]
     fn what_is_read_holds_its_contrast_on_what_it_sits_on_in_both_themes() {
         let mut fails = Vec::new();
