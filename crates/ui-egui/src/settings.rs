@@ -101,6 +101,8 @@ pub struct Settings {
     pub light_canvas: bool,
     /// The Compact layout: the bars and palettes flush to the window's edges, not floating cards.
     pub compact: bool,
+    /// The Tools palette's width (`tool_box.rs`).
+    pub tools_mode: crate::tool_box::Mode,
     pub profile: Profile,
     /// A preset's colours when dark, and the user's accent.
     pub scheme: Scheme,
@@ -203,6 +205,7 @@ impl Settings {
             "theme": theme,
             "light_canvas": self.light_canvas,
             "layout": if self.compact { "compact" } else { "floating" },
+            "tools_width": self.tools_mode.code(),
             "profile": self.profile.code(),
             "scheme": self.scheme.code(),
             "accent": self.accent,
@@ -267,6 +270,7 @@ impl Settings {
                 Some("floating") => false,
                 _ => base.compact,
             },
+            tools_mode: v["tools_width"].as_str().and_then(crate::tool_box::Mode::from_code).unwrap_or(base.tools_mode),
             profile: v["profile"].as_str().and_then(Profile::from_code).unwrap_or(base.profile),
             scheme: v["scheme"].as_str().and_then(Scheme::from_code).unwrap_or(base.scheme),
             accent: own("accent", base.accent),
@@ -536,6 +540,7 @@ impl BimApp {
         };
         (self.lang, self.ribbon_min, self.docking) = (kept.language, kept.ribbon_minimized, kept.docking.clone());
         (self.compact, self.profile, self.scale) = (kept.compact, kept.profile, kept.scale);
+        crate::tool_box::set_mode(kept.tools_mode);
         (self.scheme, self.accent) = (kept.scheme, kept.accent);
         (self.panel_colour, self.canvas_colour, self.text_colour) = (kept.panel_colour, kept.canvas_colour, kept.text_colour);
         (self.tools_hidden, self.presets) = (kept.tools_hidden.clone(), kept.presets.clone());
@@ -608,6 +613,7 @@ impl BimApp {
             theme,
             light_canvas: self.light_canvas,
             compact: self.compact,
+            tools_mode: crate::tool_box::mode(),
             profile: self.profile,
             scheme: self.scheme,
             accent: self.accent,

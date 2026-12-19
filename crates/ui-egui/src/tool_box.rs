@@ -33,6 +33,19 @@ impl Mode {
         }
     }
 
+    /// What the settings file keeps.
+    pub fn code(self) -> &'static str {
+        match self {
+            Mode::OneColumn => "one",
+            Mode::TwoColumns => "two",
+            Mode::Names => "names",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Mode> {
+        Mode::ALL.into_iter().find(|m| m.code() == code)
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             Mode::OneColumn => "Icons, 1 column",

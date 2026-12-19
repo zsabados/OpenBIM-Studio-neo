@@ -74,3 +74,50 @@ fn the_open_view_is_a_solid_bar_of_the_accent_in_the_navigator() {
     h.output().shapes.iter().for_each(|c| walk(&c.shape, crate::style::pal().accent, h.state().browser_rect, &mut bar));
     assert!(bar >= 1, "the open view's row is filled with the accent: {bar}");
 }
+
+#[test]
+fn two_columns_of_icons_put_two_tools_in_a_row() {
+    let h = design(crate::tool_box::Mode::TwoColumns);
+    let left = panel_rect(&h, "left");
+    let tools: Vec<egui::Rect> = h
+        .query_all(egui_kittest::kittest::By::new().role(Role::Button))
+        .map(|n| n.rect())
+        .filter(|r| left.contains_rect(*r) && r.width() < 40.0 && r.top() > left.top() + 60.0)
+        .collect();
+    assert!(!tools.is_empty());
+    let mut tops: Vec<i32> = tools.iter().map(|r| r.top().round() as i32).collect();
+    tops.sort();
+    tops.dedup();
+    assert!(tools.len() > tops.len() + 3, "{} tools stand in {} rows: two to a row", tools.len(), tops.len());
+}
+
+#[test]
+fn the_view_control_bar_is_a_strip_over_the_drawing_and_the_tab_is_flat() {
+    let h = design(crate::tool_box::Mode::TwoColumns);
+    let view = h.state().view_rect;
+    let scale = h.get_by_label("Scale").rect();
+    assert!(scale.top() < view.top() + 40.0, "the scale stands in the strip at the top of the view: {scale:?} over {view:?}");
+    assert!(scale.height() <= 34.0);
+    let tab =
+        h.get_all_by_label("Level 1").map(|n| n.rect()).filter(|r| r.top() < 80.0).next().expect("the view's tab");
+    assert!(tab.bottom() < scale.top(), "the tabs are above the strip");
+}
+
+#[test]
+fn the_tools_width_is_kept_by_the_settings_file() {
+    use crate::tool_box::Mode;
+    let file = std::env::temp_dir().join(format!("bimcraft-ui-layout-{}", std::process::id())).join("settings.json");
+    let _ = std::fs::remove_file(&file);
+    let mut h = design(Mode::Names);
+    h.state_mut().use_settings(file.clone());
+    crate::tool_box::set_mode(Mode::OneColumn);
+    h.run();
+    h.run();
+    let kept: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    assert_eq!(kept["tools_width"], "one");
+    crate::tool_box::set_mode(Mode::Names);
+    let mut again = bimcraft(SAMPLE);
+    again.state_mut().use_settings(file.clone());
+    assert_eq!(crate::tool_box::mode(), Mode::OneColumn, "a window started on the file is as it was left");
+    let _ = std::fs::remove_dir_all(file.parent().unwrap());
+}

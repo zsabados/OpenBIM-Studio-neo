@@ -910,7 +910,10 @@ impl BimApp {
     /// A stack: its title (or its tabs), its Dock menu and its close button, then the palette it shows.
     fn stack_ui(&mut self, ui: &mut Ui, stack: &Stack, floating: bool) {
         let Some(shown) = stack.shown() else { return };
-        let (rect, back) = ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::click_and_drag());
+        let (rect, back) = ui.allocate_exact_size(
+            vec2(ui.available_width(), if crate::tool_box::design_widths() { 30.0 } else { 32.0 }),
+            Sense::click_and_drag(),
+        );
         let p = ui.painter();
         p.line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, pal().border));
         self.drop_headers.push((shown, rect, floating));

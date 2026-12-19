@@ -1896,7 +1896,10 @@ fn list_row_in(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str, co
     // The Tools palette in its icon widths (`tool_box.rs`): a tool is its icon alone, as many to a row as the column holds.
     if ribbon::in_palette() && tool_box::icons_only() && !ribbon::editing_tools() {
         ribbon::rule(ui);
-        let (rect, r) = ui.allocate_exact_size(vec2(29.0, 30.0), Sense::click());
+        // As many to a row as the mode says, each a share of the column's width.
+        let columns = if tool_box::mode() == tool_box::Mode::TwoColumns { 2.0 } else { 1.0 };
+        let wide = (ui.max_rect().width() / columns).floor().clamp(24.0, 36.0);
+        let (rect, r) = ui.allocate_exact_size(vec2(wide, 30.0), Sense::click());
         let enabled = ui.is_enabled();
         r.widget_info(|| WidgetInfo::selected(Role::Button, enabled, active, &label));
         let fill = match (active, r.hovered() && enabled) {
@@ -1935,11 +1938,18 @@ fn list_row_in(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str, co
     let ink = if solid { Color32::WHITE } else { own.unwrap_or(if active { pal().accent_ink } else { pal().icon }) };
     icons::paint(p, icon, Rect::from_center_size(rect.left_center() + vec2(18.0, 0.0), vec2(16.0, 16.0)), dim(ink));
     let text = if solid { Color32::WHITE } else { own.unwrap_or(if active { pal().accent_ink } else { pal().text }) };
-    p.text(rect.left_center() + vec2(38.0, 0.0), Align2::LEFT_CENTER, label, FontId::proportional(13.0), dim(text));
+    // A name too long for the row ends in an ellipsis (the full name is in its hover text), never cut in half.
+    let mut job = egui::text::LayoutJob::simple(label.clone(), FontId::proportional(13.0), dim(text), (rect.width() - 44.0).max(20.0));
+    job.wrap.max_rows = 1;
+    job.wrap.break_anywhere = true;
+    job.wrap.overflow_character = Some('…');
+    let galley = p.layout_job(job);
+    let cut = galley.rows.first().is_some_and(|r| r.ends_with_newline || galley.text().ends_with('…'));
+    p.galley(rect.left_center() + vec2(38.0, -galley.size().y / 2.0), galley, dim(text));
     if ribbon::editing_tools() {
         return edit_tool(ui, r, rect, name);
     }
-    r.on_hover_text(tip)
+    if cut { r.on_hover_text(format!("{label}\n{tip}")) } else { r.on_hover_text(tip) }
 }
 
 /// In Edit Tools a tool's button or row is a box to tick, what the ribbon or the Tools palette shows: a click ticks or clears it and
@@ -2105,8 +2115,18 @@ fn tab_button_tinted(
         }
     };
     let p = ui.painter();
-    let radius = CornerRadius::same(6);
+    // The design's tabs (`tool_box.rs`): flat and square, the open one marked by a 2 px accent line under it.
+    let flat = tool_box::design_widths() && !contextual && tint.is_none();
+    let radius = CornerRadius::same(if flat { 0 } else { 6 });
+    let (fill, stroke, ink) = if flat {
+        (if r.hovered() && !active { pal().hover_fill } else { Color32::TRANSPARENT }, Stroke::NONE, pal().text)
+    } else {
+        (fill, stroke, ink)
+    };
     p.rect(rect, radius, fill, stroke, StrokeKind::Inside);
+    if flat && active {
+        p.rect_filled(Rect::from_min_max(pos2(rect.left(), rect.bottom() - 2.0), rect.right_bottom()), 0.0, pal().accent);
+    }
     if r.has_focus() {
         p.rect_stroke(rect, radius, style::focus_ring(), StrokeKind::Inside);
     }
@@ -2332,7 +2352,7 @@ impl BimApp {
             pointer: Pos2::ZERO,
             grab: egui::Vec2::ZERO,
             ribbon_min: false,
-            compact: false,
+            compact: tool_box::design_widths(),
             profile: style::Profile::default(),
             scheme: style::Scheme::default(),
             accent: None,
@@ -6285,7 +6305,19 @@ impl BimApp {
     fn tool_menu(&mut self, ui: &mut Ui, open: Tab) {
         let icon = TABS.iter().find(|(t, ..)| *t == open).map_or(Icon::Code, |(_, _, icon)| *icon);
         let label = TABS.iter().find(|(t, ..)| *t == open).map_or("Tools", |(_, label, _)| *label);
-        let r = rail_button(ui, icon, label, true);
+        // Not a tool: an outlined button with the tab's icon and a caret, named for the tab in its hover text.
+        let (rect, r) = ui.allocate_exact_size(vec2(ui.available_width().clamp(29.0, 60.0), 26.0), Sense::click());
+        r.widget_info(|| WidgetInfo::selected(Role::Button, true, false, t(label)));
+        let fill = if r.hovered() { pal().hover_fill } else { Color32::TRANSPARENT };
+        ui.painter().rect(rect, 6.0, fill, Stroke::new(1.0, pal().border), StrokeKind::Inside);
+        icons::paint(ui.painter(), icon, Rect::from_center_size(rect.center() - vec2(5.0, 0.0), vec2(16.0, 16.0)), pal().icon);
+        let c = rect.center() + vec2(8.0, 1.0);
+        ui.painter().add(egui::Shape::convex_polygon(
+            vec![c + vec2(-3.0, -1.5), c + vec2(3.0, -1.5), c + vec2(0.0, 2.0)],
+            pal().muted,
+            Stroke::NONE,
+        ));
+        let r = r.on_hover_text(t(label));
         Popup::menu(&r).width(190.0).show(|ui| {
             for (tab, label, icon) in TABS {
                 ui.horizontal(|ui| {
@@ -6620,7 +6652,7 @@ impl BimApp {
             &[
                 (Icon::Wall, "Wall", msg!("Wall (WA): each click builds a wall; Enter or Esc ends the chain"), Tool::Wall(Vec::new())),
                 (
-                    Icon::Wall,
+                    Icon::CurtainWall,
                     CURTAIN_TOOL,
                     msg!("Curtain Wall: a wall divided by its type's pattern into panels and mullions"),
                     Tool::Wall(Vec::new()),
