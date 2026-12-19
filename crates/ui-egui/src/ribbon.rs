@@ -132,6 +132,8 @@ pub(crate) fn rows(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
         // Icons alone: as many to a row as the column holds.
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+            // A row is as tall as its tallest icon: an empty line (a panel's rule) is only its own height.
+            ui.spacing_mut().interact_size.y = 1.0;
             add(ui);
         });
     } else {
