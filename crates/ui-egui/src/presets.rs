@@ -258,7 +258,9 @@ impl BimApp {
     /// The chip on BIMCraft's title bar: the project's scale, and under it the scales and the presets, to switch at any time.
     pub(crate) fn scale_chip(&mut self, ui: &mut Ui) {
         let chip =
-            Button::new(RichText::new(t(self.scale.name())).color(if tool_box::design_widths() { pal().text } else { pal().app_bar_text })).fill(if tool_box::design_widths() { Color32::TRANSPARENT } else { pal().app_bar_hover }).min_size(vec2(64.0, 24.0));
+            Button::new(RichText::new(t(self.scale.name())).color(if tool_box::design_widths() { pal().text } else { pal().app_bar_text }))
+                .fill(if tool_box::design_widths() { Color32::TRANSPARENT } else { pal().app_bar_hover })
+                .min_size(vec2(64.0, 24.0));
         MenuButton::from_button(chip).ui(ui, |ui| {
             ui.label(RichText::new(t("Project scale")).strong());
             for s in Scale::ALL {
