@@ -24,10 +24,40 @@ fn the_layout_in_three_looks() {
                 h.state_mut().open_3d(None);
                 h.run();
                 h.render().unwrap().save(std::path::Path::new(&folder).join(format!("layout-{name}-3d.png"))).unwrap();
+                // The Essential list (the window's start) in a plan.
                 // The View tab, whose Title Block, Place View and Tile Views stand disabled on a plan.
                 h.state_mut().tab = crate::Tab::View;
                 h.run();
                 h.render().unwrap().save(std::path::Path::new(&folder).join(format!("layout-{name}-disabled.png"))).unwrap();
+                // The start page, with the ASCII landscape and the bar's menus.
+                h.state_mut().toggle_home();
+                h.set_size(vec2(1196., 700.));
+                h.run();
+                h.render().unwrap().save(std::path::Path::new(&folder).join(format!("layout-{name}-home.png"))).unwrap();
+                // The same page in Portuguese, with recent projects, one of them gone from its folder.
+                let dir = std::path::Path::new(&folder).join("recentes");
+                std::fs::create_dir_all(&dir).unwrap();
+                let day = std::time::Duration::from_secs(86_400);
+                h.state_mut().recent.push(&dir.join("Galpao Norte.ifc"));
+                for (file, age) in [("Escola Municipal.ifc", 40), ("Reforma Ap 302.ifc", 1), ("Casa Silva.ifc", 0)] {
+                    let path = dir.join(file);
+                    std::fs::write(&path, b"ISO-10303-21;").unwrap();
+                    std::fs::File::options()
+                        .write(true)
+                        .open(&path)
+                        .unwrap()
+                        .set_modified(std::time::SystemTime::now() - day * age)
+                        .unwrap();
+                    h.state_mut().recent.push(&path);
+                }
+                h.state_mut().lang = crate::lang::Lang::Portuguese;
+                for _ in 0..30 {
+                    h.run();
+                    std::thread::sleep(std::time::Duration::from_millis(20));
+                }
+                h.render().unwrap().save(std::path::Path::new(&folder).join(format!("layout-{name}-home-pt.png"))).unwrap();
+                h.state_mut().lang = crate::lang::Lang::English;
+                h.state_mut().recent.clear();
             }
         }
     }
@@ -128,4 +158,36 @@ fn the_tools_width_is_kept_by_the_settings_file() {
     again.state_mut().use_settings(file.clone());
     assert_eq!(crate::tool_box::mode(), Mode::OneColumn, "a window started on the file is as it was left");
     let _ = std::fs::remove_dir_all(file.parent().unwrap());
+}
+
+#[test]
+fn the_essential_list_stands_first_and_more_tools_keeps_every_tab() {
+    use crate::tool_box::Mode;
+    let mut h = design(Mode::Names);
+    for tool in ["Wall", "Door", "Window", "Floor", "Column", "Roof", "Level", "Room", "Dimension", "Text", "Measure"] {
+        assert!(h.query_by_label(tool).is_some(), "Essential lacks {tool}");
+    }
+    // The tools that take a selection stand there, disabled, with none.
+    let mv = h.query_by_label("Move").expect("Move is shown, not hidden");
+    assert!(mv.accesskit_node().is_disabled(), "Move waits for a selection");
+    // Wall is a tool of the list: a click picks it.
+    press(&mut h, "Wall");
+    assert!(matches!(h.state().tool, crate::Tool::Wall(_)));
+    // The tabs stay under More tools: choosing one leaves the Essential list.
+    crate::tool_box::set_essential(false);
+    h.run();
+    assert!(h.query_by_label("Curtain Wall").is_some(), "the Architecture tab's own list is back");
+    crate::tool_box::set_essential(true);
+}
+
+#[test]
+fn the_start_page_is_two_cards_with_four_pills_and_no_old_names() {
+    let mut h = design(crate::tool_box::Mode::TwoColumns);
+    h.state_mut().toggle_home();
+    h.run();
+    for label in ["New project", "Open .ifc file…", "Import standards…", "Settings"] {
+        assert!(h.query_by_label_contains(label).is_some(), "the start card lacks {label}");
+    }
+    assert!(h.query_by_label_contains("BIMCraft").is_none(), "no BIMCraft on the start page");
+    assert!(h.query_by_label_contains("MODELS").is_none() && h.query_by_label_contains("Back").is_none());
 }
