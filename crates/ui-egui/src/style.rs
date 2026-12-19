@@ -801,7 +801,7 @@ mod tests {
     /// monospace Plex behind for the symbols and the numbers.
     #[test]
     fn the_corners_are_concentric_control_in_card_in_window() {
-        assert!(CONTROL_RADIUS < CARD_RADIUS && CARD_RADIUS < WINDOW_RADIUS);
+        const { assert!(CONTROL_RADIUS < CARD_RADIUS && CARD_RADIUS < WINDOW_RADIUS) };
         assert_eq!((CONTROL_RADIUS, CARD_RADIUS, WINDOW_RADIUS), (5, 9, 12), "the design system's 5, 9 and 12");
     }
 
