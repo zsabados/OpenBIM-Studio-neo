@@ -680,7 +680,10 @@ pub fn semibold_for(p: &egui::Painter, size: f32) -> FontId {
     }
 }
 
-const SEMIBOLD: &str = "plex-semibold";
+/// How much of its size Inter is drawn at (see `fonts`).
+const INTER_SCALE: f32 = 0.96;
+
+const SEMIBOLD: &str = "inter-semibold";
 
 /// Every family the window's text is set in. A font meant for all the text (the Chinese one) joins each: egui does not fall back
 /// from one family to another.
@@ -690,24 +693,27 @@ pub fn families() -> [FontFamily; 3] {
 // The core's, which text types letter notes in: the window holds one copy.
 use bimcraft_core::text::PLEX_MONO;
 
-/// The UI's own two faces: **static** instances of IBM Plex Sans — the regular and the semibold — rather than the variable face the
+/// The UI's own two faces: **static** instances of Inter (OpenBIM Studio's lettering) — the regular and the semibold — rather than the variable face the
 /// core draws its plans with. The renderer deforms the letters when it is asked for a varied instance of that font; a static face is
 /// drawn as it is.
-const PLEX_SANS_REGULAR: &[u8] = include_bytes!("../../../assets/fonts/ibm-plex-sans/IBMPlexSans-Regular.ttf");
-const PLEX_SANS_SEMIBOLD: &[u8] = include_bytes!("../../../assets/fonts/ibm-plex-sans/IBMPlexSans-SemiBold.ttf");
+const INTER_REGULAR: &[u8] = include_bytes!("../../../assets/fonts/inter/Inter-Regular.otf");
+const INTER_SEMIBOLD: &[u8] = include_bytes!("../../../assets/fonts/inter/Inter-SemiBold.otf");
 
-/// IBM Plex Sans (regular, and semibold as a family of its own) and Plex Mono first, egui's own faces behind them for the
+/// Inter (regular, and semibold as a family of its own) and Plex Mono first, egui's own faces behind them for the
 /// symbols Plex hasn't.
 ///
-/// Two **static** instances of Plex Sans, not the variable face the core draws its plans with: the renderer draws a varied instance
+/// Two **static** instances of Inter, not a variable face the core draws its plans with: the renderer draws a varied instance
 /// of this font with the letters deformed — the semibold one worst of all — and a static face is drawn as it is.
 fn fonts() -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
     let behind = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
     for (name, bytes, family) in
-        [("plex-sans", PLEX_SANS_REGULAR, FontFamily::Proportional), (SEMIBOLD, PLEX_SANS_SEMIBOLD, FontFamily::Name(SEMIBOLD.into()))]
+        [("inter", INTER_REGULAR, FontFamily::Proportional), (SEMIBOLD, INTER_SEMIBOLD, FontFamily::Name(SEMIBOLD.into()))]
     {
-        fonts.font_data.insert(name.to_owned(), Arc::new(FontData::from_static(bytes)));
+        // Inter sets about 7% wider than IBM Plex Sans, which the ribbon, the palettes and the title bar were laid out in: drawn at 96%
+        // it takes the room Plex took, and its taller x-height keeps the text as readable.
+        let data = FontData::from_static(bytes).tweak(egui::FontTweak { scale: INTER_SCALE, ..Default::default() });
+        fonts.font_data.insert(name.to_owned(), Arc::new(data));
         fonts.families.insert(family, std::iter::once(name.to_owned()).chain(behind.iter().cloned()).collect());
     }
     fonts.font_data.insert("plex-mono".to_owned(), Arc::new(FontData::from_static(PLEX_MONO)));
@@ -790,6 +796,29 @@ fn visuals(ctx: &Context, look: Look) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The window is lettered in Inter (OpenBIM Studio's face), its semibold a family of its own, with egui's faces and the
+    /// monospace Plex behind for the symbols and the numbers.
+    #[test]
+    fn the_corners_are_concentric_control_in_card_in_window() {
+        const { assert!(CONTROL_RADIUS < CARD_RADIUS && CARD_RADIUS < WINDOW_RADIUS) };
+        assert_eq!((CONTROL_RADIUS, CARD_RADIUS, WINDOW_RADIUS), (5, 9, 12), "the design system's 5, 9 and 12");
+    }
+
+    #[test]
+    fn the_window_is_lettered_in_inter() {
+        let defs = fonts();
+        for family in [FontFamily::Proportional, FontFamily::Name(SEMIBOLD.into())] {
+            let first = defs.families[&family].first().cloned().unwrap_or_default();
+            assert!(first == "inter" || first == SEMIBOLD, "{family:?} starts with {first}");
+            assert!(defs.families[&family].len() > 1, "{family:?} keeps egui's faces behind for the symbols");
+        }
+        assert_eq!(defs.families[&FontFamily::Monospace][0], "plex-mono");
+        // Both faces are the OpenType fonts of assets/fonts/inter, not empty or another file.
+        for bytes in [INTER_REGULAR, INTER_SEMIBOLD] {
+            assert!(bytes.starts_with(b"OTTO") && bytes.len() > 100_000);
+        }
+    }
 
     /// #568: on a sheet what is hovered or selected is lit as on a light canvas, the paper being white whatever the canvas
     /// is: the dark palette's fills, multiplied over a viewport's picture, turned it dark.

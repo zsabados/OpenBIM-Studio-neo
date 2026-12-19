@@ -65,6 +65,10 @@ pub(crate) fn menu_button(ui: &mut Ui, label: &str, shown: &str, tip: &str, set_
         if r.hovered() {
             p.rect_filled(rect, 4.0, pal().hover_fill);
         }
+        if crate::tool_box::design_widths() {
+            // The design's pill: a thin #DCDCDC outline round each selector.
+            p.rect_stroke(rect.shrink(1.0), 12.0, Stroke::new(1.0, Color32::from_rgb(0xDC, 0xDC, 0xDC)), StrokeKind::Inside);
+        }
         if r.has_focus() {
             p.rect_stroke(rect, 4.0, crate::style::focus_ring(), StrokeKind::Inside);
         }

@@ -1592,6 +1592,10 @@ pub(crate) const CLASSIC_ANCHOR: Color32 = Color32::from_rgb(0, 160, 255);
 impl BimApp {
     /// The view's name in the bottom left corner of the canvas `rect`, over the view control bar where that floats over the corner.
     fn corner_name(&self, ctx: &egui::Context, p: &Painter, rect: Rect, name: &str) {
+        // The design shows the view's name on its tab alone.
+        if crate::tool_box::design_widths() {
+            return;
+        }
         let galley = p.layout_no_wrap(name.to_string(), FontId::proportional(12.0), pal().text);
         let at = rect.left_bottom() + vec2(12.0, -(self.bar_cover(ctx) + 8.0));
         let box_ = Align2::LEFT_BOTTOM.anchor_size(at, galley.size());

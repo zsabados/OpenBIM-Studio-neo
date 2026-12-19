@@ -764,7 +764,15 @@ impl BimApp {
             Some(s) => self.browser_sel.contains(s) || (self.browser_sel.len() <= 1 && node.on),
             None => node.on,
         };
-        let text = marked(ui, &node.label, words, view_row && node.on && !on);
+        // The view or sheet open on screen is a solid bar of the accent over its whole row, its name in white (the design's
+        // "vista ativa em barra azul"): the bar is reserved here and filled once the row has its rect.
+        let open_view = view_row && node.on;
+        let text = if open_view && words.is_empty() {
+            egui::RichText::new(&node.label).color(egui::Color32::WHITE).into()
+        } else {
+            marked(ui, &node.label, words, false)
+        };
+        let bar = (open_view && node.act != Act::Group).then(|| ui.painter().add(egui::Shape::Noop));
         // Its right-click menu: Rename, Delete (when the row can be deleted), its own items, a print set of what is picked (or
         // of what it holds), and folding.
         let menu = |ui: &mut Ui, act: &mut Option<Act>, picks: Vec<Pick>, delete_label: Option<&'static str>| {
@@ -840,7 +848,9 @@ impl BimApp {
             let r = if let Some(drag) = node.drag.clone() {
                 // The row senses the drag from the start: one widget with one id and one
                 // accessibility node, so a press and release still picks the schedule.
-                let r = ui.add(egui::Button::selectable(on, text).sense(Sense::click_and_drag())).on_hover_cursor(egui::CursorIcon::Grab);
+                let r = ui
+                    .add(egui::Button::selectable(on && !open_view, text).sense(Sense::click_and_drag()))
+                    .on_hover_cursor(egui::CursorIcon::Grab);
                 r.dnd_set_drag_payload(drag);
                 if ui.ctx().is_being_dragged(r.id)
                     && let Some(pointer) = ui.ctx().pointer_interact_pos()
@@ -855,8 +865,20 @@ impl BimApp {
                 }
                 r
             } else {
-                ui.selectable_label(on, text)
+                ui.selectable_label(on && !open_view, text)
             };
+            if let Some(bar) = bar {
+                // Across the whole row, edge to edge in the palette, as the design draws the active view.
+                let full = if crate::tool_box::design_widths() {
+                    Rect::from_min_max(
+                        egui::pos2(ui.clip_rect().left() + 4.0, r.rect.top()),
+                        egui::pos2(ui.max_rect().right() - 4.0, r.rect.bottom()),
+                    )
+                } else {
+                    r.rect
+                };
+                ui.painter().set(bar, egui::epaint::RectShape::filled(full, 5.0, pal().accent));
+            }
             // A drag's release can still report a click on the row. Remember that a drag is in
             // progress and ignore the click; the flag is cleared on the next frame after release.
             let (row_clicked, row_double) = if node.drag.is_some() {
@@ -979,6 +1001,18 @@ impl BimApp {
                 self.browser_node(ui, kid, &left, &path, act, click);
             }
         });
+        if crate::tool_box::design_widths() && !node.kids.is_empty() {
+            // The design's counts, at the right of a group's row.
+            let n = node.kids.iter().filter(|k| k.shows(&left)).count();
+            let row = shown.header_response.rect;
+            ui.painter().text(
+                egui::pos2(ui.max_rect().right() - 8.0, row.center().y),
+                egui::Align2::RIGHT_CENTER,
+                n.to_string(),
+                egui::FontId::proportional(11.5),
+                pal().muted,
+            );
+        }
         if reveal {
             if self.browser_scroll {
                 shown.header_response.scroll_to_me(Some(egui::Align::Center));

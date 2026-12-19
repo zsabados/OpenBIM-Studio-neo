@@ -153,6 +153,7 @@ mod templates;
 mod tests;
 mod textformat;
 mod titlebar;
+mod tool_box;
 mod triad;
 mod typeprops;
 mod underlay;
@@ -1886,18 +1887,49 @@ fn list_row(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str) -> Re
 }
 
 /// [`list_row`], its icon and name in `own` where it has an ink of its own ([`inked_button`]).
+/// An unavailable tool's ink: the design's disabled grey (#C2C2C2) in the new layout, a faded ink in the old.
+fn off(ink: Color32) -> Color32 {
+    if tool_box::design_widths() && !style::dark() { Color32::from_rgb(0xC2, 0xC2, 0xC2) } else { ink.gamma_multiply(0.4) }
+}
+
 fn list_row_in(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str, context: &str, own: Option<Color32>) -> Response {
     if ribbon::left_out(label) {
         return ui.allocate_response(egui::Vec2::ZERO, Sense::hover());
     }
     let name = label;
     let (label, tip) = (if context.is_empty() { t(label) } else { lang::tc(context, label) }.to_string(), t(tip));
+    // The Tools palette in its icon widths (`tool_box.rs`): a tool is its icon alone, as many to a row as the column holds.
+    if ribbon::in_palette() && tool_box::icons_only() && !ribbon::editing_tools() {
+        ribbon::rule(ui);
+        // As many to a row as the mode says, each a share of the column's width.
+        let columns = if tool_box::mode() == tool_box::Mode::TwoColumns { 2.0 } else { 1.0 };
+        let wide = (ui.max_rect().width() / columns).floor().clamp(24.0, 36.0);
+        let (rect, r) = ui.allocate_exact_size(vec2(wide, 30.0), Sense::click());
+        let enabled = ui.is_enabled();
+        r.widget_info(|| WidgetInfo::selected(Role::Button, enabled, active, &label));
+        let fill = match (active, r.hovered() && enabled) {
+            (true, _) => pal().accent,
+            (false, true) => pal().hover_fill,
+            (false, false) => Color32::TRANSPARENT,
+        };
+        let p = ui.painter();
+        p.rect_filled(rect, 6.0, fill);
+        if r.has_focus() {
+            p.rect_stroke(rect, 6.0, style::focus_ring(), StrokeKind::Inside);
+        }
+        let ink = if active { Color32::WHITE } else { own.unwrap_or(pal().icon) };
+        icons::paint(p, icon, Rect::from_center_size(rect.center(), vec2(18.0, 18.0)), if enabled { ink } else { off(ink) });
+        return r.on_hover_text(format!("{label}\n{tip}"));
+    }
     // A panel's list is at least a menu wide; the Tools palette's rows are as wide as its column.
     let width = if ribbon::in_palette() { ui.available_width() } else { ui.available_width().max(200.0) };
     let (rect, r) = ui.allocate_exact_size(vec2(width, 30.0), Sense::click());
     let enabled = ui.is_enabled();
     r.widget_info(|| WidgetInfo::selected(Role::Button, enabled, active, &label));
+    // In the Tools palette with the design's widths the tool in hand is a solid bar of the accent, its icon and name white.
+    let solid = active && ribbon::in_palette() && tool_box::design_widths();
     let fill = match (active, r.hovered() && enabled) {
+        (true, _) if solid => pal().accent,
         (true, _) => pal().select_fill,
         (false, true) => pal().hover_fill,
         (false, false) => Color32::TRANSPARENT,
@@ -1907,15 +1939,22 @@ fn list_row_in(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str, co
     if r.has_focus() {
         p.rect_stroke(rect, 6.0, style::focus_ring(), StrokeKind::Inside);
     }
-    let dim = |c: Color32| if enabled { c } else { c.gamma_multiply(0.4) };
-    let ink = own.unwrap_or(if active { pal().accent_ink } else { pal().icon });
+    let dim = |c: Color32| if enabled { c } else { off(c) };
+    let ink = if solid { Color32::WHITE } else { own.unwrap_or(if active { pal().accent_ink } else { pal().icon }) };
     icons::paint(p, icon, Rect::from_center_size(rect.left_center() + vec2(18.0, 0.0), vec2(16.0, 16.0)), dim(ink));
-    let text = own.unwrap_or(if active { pal().accent_ink } else { pal().text });
-    p.text(rect.left_center() + vec2(38.0, 0.0), Align2::LEFT_CENTER, label, FontId::proportional(13.0), dim(text));
+    let text = if solid { Color32::WHITE } else { own.unwrap_or(if active { pal().accent_ink } else { pal().text }) };
+    // A name too long for the row ends in an ellipsis (the full name is in its hover text), never cut in half.
+    let mut job = egui::text::LayoutJob::simple(label.clone(), FontId::proportional(13.0), dim(text), (rect.width() - 44.0).max(20.0));
+    job.wrap.max_rows = 1;
+    job.wrap.break_anywhere = true;
+    job.wrap.overflow_character = Some('…');
+    let galley = p.layout_job(job);
+    let cut = galley.rows.first().is_some_and(|r| r.ends_with_newline || galley.text().ends_with('…'));
+    p.galley(rect.left_center() + vec2(38.0, -galley.size().y / 2.0), galley, dim(text));
     if ribbon::editing_tools() {
         return edit_tool(ui, r, rect, name);
     }
-    r.on_hover_text(tip)
+    if cut { r.on_hover_text(format!("{label}\n{tip}")) } else { r.on_hover_text(tip) }
 }
 
 /// In Edit Tools a tool's button or row is a box to tick, what the ribbon or the Tools palette shows: a click ticks or clears it and
@@ -2081,8 +2120,18 @@ fn tab_button_tinted(
         }
     };
     let p = ui.painter();
-    let radius = CornerRadius::same(6);
+    // The design's tabs (`tool_box.rs`): flat and square, the open one marked by a 2 px accent line under it.
+    let flat = tool_box::design_widths() && !contextual && tint.is_none();
+    let radius = CornerRadius::same(if flat { 0 } else { 6 });
+    let (fill, stroke, ink) = if flat {
+        (if r.hovered() && !active { pal().hover_fill } else { Color32::TRANSPARENT }, Stroke::NONE, pal().text)
+    } else {
+        (fill, stroke, ink)
+    };
     p.rect(rect, radius, fill, stroke, StrokeKind::Inside);
+    if flat && active {
+        p.rect_filled(Rect::from_min_max(pos2(rect.left(), rect.bottom() - 2.0), rect.right_bottom()), 0.0, pal().accent);
+    }
     if r.has_focus() {
         p.rect_stroke(rect, radius, style::focus_ring(), StrokeKind::Inside);
     }
@@ -2308,7 +2357,7 @@ impl BimApp {
             pointer: Pos2::ZERO,
             grab: egui::Vec2::ZERO,
             ribbon_min: false,
-            compact: false,
+            compact: tool_box::design_widths(),
             profile: style::Profile::default(),
             scheme: style::Scheme::default(),
             accent: None,
@@ -5829,11 +5878,37 @@ impl BimApp {
         let ctx = ui.ctx().clone();
         let row = ui
             .horizontal(|ui| {
-                if icon_button(ui, Icon::Home, "Home").clicked() {
+                if tool_box::design_widths() {
+                    // The design's monogram, in the accent, in place of the house.
+                    let (rect, r) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
+                    r.widget_info(|| WidgetInfo::labeled(Role::Button, true, "Home"));
+                    ui.painter().text(rect.center(), Align2::CENTER_CENTER, "O", style::semibold(18.0), pal().accent);
+                    if r.on_hover_text("Home").clicked() {
+                        self.toggle_home();
+                    }
+                } else if icon_button(ui, Icon::Home, "Home").clicked() {
                     self.toggle_home();
                 }
                 let file = egui::Button::new(RichText::new(t("File")).color(pal().app_bar_text)).frame(false).min_size(vec2(44.0, 24.0));
                 MenuButton::from_button(file).ui(ui, |ui| self.file_menu(ui, &ctx));
+                if tool_box::design_widths() {
+                    // The design's text menus: Edit (the steps) and View (the palettes, which have no icon in the bar now).
+                    let edit =
+                        egui::Button::new(RichText::new(t("Edit")).color(pal().app_bar_text)).frame(false).min_size(vec2(44.0, 24.0));
+                    MenuButton::from_button(edit).ui(ui, |ui| {
+                        if ui.button(t("Undo")).clicked() {
+                            self.run("undo", json!({}));
+                            ui.close();
+                        }
+                        if ui.button(t("Redo")).clicked() {
+                            self.run("redo", json!({}));
+                            ui.close();
+                        }
+                    });
+                    let view_menu =
+                        egui::Button::new(RichText::new(t("View")).color(pal().app_bar_text)).frame(false).min_size(vec2(44.0, 24.0));
+                    MenuButton::from_button(view_menu).ui(ui, |ui| self.palette_switches(ui));
+                }
                 if icon_button(ui, Icon::Open, "Open").clicked() {
                     self.guard(Pending::Open, &ctx);
                 }
@@ -5859,7 +5934,7 @@ impl BimApp {
                         self.run("undo", json!({}));
                     }
                 }
-                if !family {
+                if !family && !tool_box::design_widths() {
                     self.steps_list(ui, false);
                 }
                 ui.add_space(4.0);
@@ -5870,7 +5945,7 @@ impl BimApp {
                         self.run("redo", json!({}));
                     }
                 }
-                if !family {
+                if !family && !tool_box::design_widths() {
                     self.steps_list(ui, true);
                 }
                 ui.spacing_mut().item_spacing.x = 8.0;
@@ -5887,9 +5962,11 @@ impl BimApp {
                 self.agents_toggle(ui);
                 // Find and the project's scale, in both profiles: BIMCraft's Find a field's width, Rev's an icon among the others.
                 ui.separator();
-                let find = if style::rev() { icon_button(ui, Icon::Search, "Find") } else { find::button(ui) };
-                if find.clicked() {
-                    self.find = Some(String::new());
+                if !tool_box::design_widths() {
+                    let find = if style::rev() { icon_button(ui, Icon::Search, "Find") } else { find::button(ui) };
+                    if find.clicked() {
+                        self.find = Some(String::new());
+                    }
                 }
                 self.scale_chip(ui);
             })
@@ -5899,14 +5976,28 @@ impl BimApp {
         // buttons on the left and, where the window draws its own title bar, the caption buttons on the right; else as near it
         // as that room allows, and cut short where even it is too little.
         let gap = 12.0;
+        let design = tool_box::design_widths();
         // Which palettes show, in both profiles, at the bar's right end where an editor keeps its layout's buttons: a closed
         // palette comes back from here, the Tools palette too, which has no shortcut. The title's middle stays the window's.
         let end = ui.max_rect().right() + if self.own_bar() { 8.0 - 3.0 * titlebar::BUTTON_WIDTH } else { 0.0 } - 4.0;
         let at = Rect::from_min_size(pos2(end - 26.0, row.center().y - 12.0), vec2(26.0, 24.0));
-        let palettes = ui.put(at, |ui: &mut Ui| icon_button(ui, Icon::Interface, msg!("Palettes")));
-        egui::Popup::menu(&palettes).show(|ui| self.palette_switches(ui));
+        if design {
+            // The design's search sits against the bar's right end.
+            let at = Rect::from_min_size(pos2(end - 240.0, row.center().y - 12.0), vec2(240.0, 24.0));
+            if ui.put(at, |ui: &mut Ui| find::button(ui)).clicked() {
+                self.find = Some(String::new());
+            }
+        }
+        if !design {
+            let palettes = ui.put(at, |ui: &mut Ui| icon_button(ui, Icon::Interface, msg!("Palettes")));
+            egui::Popup::menu(&palettes).show(|ui| self.palette_switches(ui));
+        }
         let right = at.left() - gap;
         let left = row.right() + gap;
+        // The design's bar has no title: it would repeat the tab.
+        if design {
+            return;
+        }
         let mut title = egui::text::LayoutJob::simple_singleline(
             self.family_title().unwrap_or_else(|| self.bar_title(view, (right - left).max(0.0), ui.ctx())),
             FontId::proportional(12.5),
@@ -6181,10 +6272,19 @@ impl BimApp {
         ribbon::set_tab(&self.tab_name(open));
         // The rail and the rows side by side, each in a rect of its own: what is wider than the rows' is cut, never widens the column.
         let all = ui.available_rect_before_wrap();
+        let icons = tool_box::icons_only();
+        // With the design's widths no width keeps the rail of tabs: one button over the tools picks the tab.
+        let menu = icons || tool_box::design_widths();
         let rail = all.with_max_x(all.left() + 36.0).shrink2(vec2(2.0, 4.0));
-        let rows = all.with_min_x(all.left() + 40.0);
-        ui.painter().vline(rows.left() - 2.0, all.y_range().shrink(6.0), Stroke::new(1.0, pal().border));
+        // In the icon widths the rail gives way to one button over the tools: it picks the tab (and the width).
+        let rows = if menu { all.shrink2(vec2(2.0, 0.0)) } else { all.with_min_x(all.left() + 40.0) };
+        if !menu {
+            ui.painter().vline(rows.left() - 2.0, all.y_range().shrink(6.0), Stroke::new(1.0, pal().border));
+        }
         ui.scope_builder(UiBuilder::new().max_rect(rail), |ui| {
+            if menu {
+                return;
+            }
             // A palette too short for every tab scrolls them, as the rows beside them scroll theirs.
             ScrollArea::vertical().id_salt("tool-rail").auto_shrink([false, false]).show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 2.0;
@@ -6202,16 +6302,31 @@ impl BimApp {
                 }
             });
         });
+        // The design's "More tools" stands at the column's foot, under the tools, not above them.
+        let foot = menu && tool_box::design_widths();
+        let rows = if foot {
+            let foot_rect = Rect::from_min_max(pos2(rows.left(), rows.bottom() - 34.0), rows.max);
+            ui.scope_builder(UiBuilder::new().max_rect(foot_rect), |ui| {
+                ui.set_max_width(rows.width() - 4.0);
+                self.tool_menu(ui, open);
+            });
+            rows.with_max_y(rows.bottom() - 38.0)
+        } else {
+            rows
+        };
         ui.scope_builder(UiBuilder::new().max_rect(rows), |ui| {
             // Edit Profile can be reached near the bottom of this column. Its draft opens with the editing tools visible.
             let scroll = if self.editing_roof_profile() { "roof-profile-tools" } else { "tool-column" };
             ScrollArea::both().id_salt(scroll).auto_shrink([false, false]).show(ui, |ui| {
-                ui.set_max_width(rows.width() - 12.0);
+                ui.set_max_width(rows.width() - if menu { 4.0 } else { 12.0 });
+                if menu && !foot {
+                    self.tool_menu(ui, open);
+                }
                 let edit = if self.editing_tools { msg!("Done") } else { msg!("Edit Tools") };
                 let tip = msg!(
                     "Tick the tools and panels this window shows; Done keeps them, and the palette layout, in the selected preset; Find still has the others"
                 );
-                if ui.button(t(edit)).on_hover_text(t(tip)).clicked() {
+                if !menu && ui.button(t(edit)).on_hover_text(t(tip)).clicked() {
                     self.edit_tools(!self.editing_tools);
                 }
                 ribbon::rows(ui, |ui| self.select_panel(ui));
@@ -6219,7 +6334,9 @@ impl BimApp {
                 let context = self.context();
                 if let Some(name) = &context {
                     ui.add_space(8.0);
-                    ui.label(RichText::new(name).color(pal().context).strong());
+                    if !icons {
+                        ui.label(RichText::new(name).color(pal().context).strong());
+                    }
                     ribbon::set_tab("Modify");
                     ribbon::rows(ui, |ui| self.modify_tab(ui));
                 }
@@ -6232,13 +6349,70 @@ impl BimApp {
                         tab => (TABS.iter().find(|(t, ..)| *t == tab).map_or("", |(_, label, _)| *label).to_string(), false),
                     };
                     let label = if plugin { label } else { t(&label).to_string() };
-                    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
-                    ui.painter().text(r.left_center(), Align2::LEFT_CENTER, label, style::semibold(13.0), pal().text);
+                    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), if icons { 2.0 } else if menu && tool_box::design_widths() { 0.0 } else { 18.0 }), Sense::hover());
+                    if !menu {
+                        ui.painter().text(r.left_center(), Align2::LEFT_CENTER, label, style::semibold(13.0), pal().text);
+                    }
                     ribbon::rows(ui, |ui| self.tab_content(ui, open));
                 }
                 ribbon::skip_select(false);
             });
         });
+    }
+
+    /// The icon widths' button over the tools: the open tab's icon, and a menu of the tabs, Edit Tools and the three widths.
+    fn tool_menu(&mut self, ui: &mut Ui, open: Tab) {
+        let icon = TABS.iter().find(|(t, ..)| *t == open).map_or(Icon::Code, |(_, _, icon)| *icon);
+        let label = TABS.iter().find(|(t, ..)| *t == open).map_or("Tools", |(_, label, _)| *label);
+        // The design names it for what it holds: the tabs beyond the tools shown.
+        let shown_label = if tool_box::design_widths() { msg!("More tools") } else { label };
+        // Not a tool: an outlined button with the tab's icon and a caret, named for the tab in its hover text.
+        // With names (148 px) it is a dropdown that names the tab; in the icon widths, its icon and a caret.
+        let named = !tool_box::icons_only();
+        let width = if named { ui.available_width() } else { ui.available_width().clamp(29.0, 60.0) };
+        let (rect, r) = ui.allocate_exact_size(vec2(width, 28.0), Sense::click());
+        r.widget_info(|| WidgetInfo::selected(Role::Button, true, false, t(label)));
+        let fill = if r.hovered() { pal().hover_fill } else { Color32::TRANSPARENT };
+        ui.painter().rect(rect, 5.0, fill, Stroke::new(1.0, pal().border), StrokeKind::Inside);
+        let at = if named { rect.left_center() + vec2(16.0, 0.0) } else { rect.center() - vec2(5.0, 0.0) };
+        icons::paint(ui.painter(), icon, Rect::from_center_size(at, vec2(16.0, 16.0)), pal().icon);
+        if named {
+            ui.painter().text(rect.left_center() + vec2(32.0, 0.0), Align2::LEFT_CENTER, t(shown_label), style::semibold(12.5), pal().text);
+        }
+        let c = if named { rect.right_center() - vec2(12.0, -1.0) } else { rect.center() + vec2(8.0, 1.0) };
+        ui.painter().add(egui::Shape::convex_polygon(
+            vec![c + vec2(-3.0, -1.5), c + vec2(3.0, -1.5), c + vec2(0.0, 2.0)],
+            pal().muted,
+            Stroke::NONE,
+        ));
+        let r = r.on_hover_text(t(shown_label));
+        Popup::menu(&r).width(190.0).show(|ui| {
+            for (tab, label, icon) in TABS {
+                ui.horizontal(|ui| {
+                    if rail_button(ui, icon, label, tab == open).clicked() {
+                        self.tab = tab;
+                        ui.close();
+                    }
+                    ui.label(t(label));
+                });
+            }
+            ui.separator();
+            let edit = if self.editing_tools { msg!("Done") } else { msg!("Edit Tools") };
+            if ui.button(t(edit)).clicked() {
+                self.edit_tools(!self.editing_tools);
+                ui.close();
+            }
+            ui.separator();
+            for m in tool_box::Mode::ALL {
+                if ui.radio(tool_box::mode() == m, t(m.label())).clicked() {
+                    tool_box::set_mode(m);
+                    ui.close();
+                }
+            }
+        });
+        if !tool_box::design_widths() {
+            ui.separator();
+        }
     }
 
     /// The ribbon tab's panels of tools.
@@ -6548,7 +6722,7 @@ impl BimApp {
             &[
                 (Icon::Wall, "Wall", msg!("Wall (WA): each click builds a wall; Enter or Esc ends the chain"), Tool::Wall(Vec::new())),
                 (
-                    Icon::Wall,
+                    Icon::CurtainWall,
                     CURTAIN_TOOL,
                     msg!("Curtain Wall: a wall divided by its type's pattern into panels and mullions"),
                     Tool::Wall(Vec::new()),
@@ -8939,7 +9113,24 @@ impl BimApp {
                 // How many elements are selected, by the selection filter: on a family's tab, of the
                 // family document's own selection. A click on it filters the selection.
                 let selected = self.active_family().map_or(self.selection.len(), |ed| ed.selected_count());
-                ui.label(format!(":{selected}"));
+                if selected > 0 || !tool_box::design_widths() {
+                    ui.label(format!(":{selected}"));
+                }
+                if tool_box::design_widths() {
+                    // The design's right end, read from right to left: saved, the unit, the scale and the element count.
+                    let unsaved = self.active_family().map_or_else(|| self.dirty(), |ed| ed.unsaved());
+                    ui.label(RichText::new(t(if unsaved { "Unsaved" } else { "Saved" })).color(pal().muted));
+                    let unit = self.session.model.units.length_to(0.0, Some(0)).split_whitespace().last().unwrap_or_default().to_string();
+                    if unit.chars().any(char::is_alphabetic) {
+                        ui.label(RichText::new(unit).color(pal().muted));
+                    }
+                    if self.graphic_view().is_some() {
+                        let units = self.session.model.units;
+                        let n = self.graphics_shown().scale_n(units);
+                        ui.label(RichText::new(units.scale(n)).color(pal().muted));
+                    }
+                    ui.label(RichText::new(format!("{} elements", self.session.model.elements.len())).color(pal().muted));
+                }
                 self.export_progress(ui);
                 let (r, funnel) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::click());
                 icons::paint(ui.painter(), Icon::Filter, r, pal().icon);
@@ -8982,7 +9173,7 @@ impl BimApp {
                 }
                 // The active document's: an open family's draft, else the project.
                 let unsaved = self.active_family().map_or_else(|| self.dirty(), |ed| ed.unsaved());
-                if unsaved {
+                if unsaved && !tool_box::design_widths() {
                     ui.label(RichText::new(t("Unsaved changes")).color(pal().muted));
                 }
                 self.option_selector(ui);

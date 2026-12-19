@@ -23,8 +23,8 @@ Remove-Item (Split-Path $stage) -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $zip -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory $stage | Out-Null
 Copy-Item "$bin\bimcraft.exe", "$bin\bimcraft-cli.exe", "$root\LICENSE-MIT", "$root\LICENSE-APACHE", "$root\NOTICE", "$root\README.md" $stage
-# The fonts' licence, where NOTICE says it is: fonts\ibm-plex-sans\OFL.txt and fonts\ibm-plex-mono\OFL.txt.
-$licences = 'fonts\ibm-plex-sans\OFL.txt', 'fonts\ibm-plex-mono\OFL.txt'
+# The fonts' licence, where NOTICE says it is: fonts\ibm-plex-sans\OFL.txt, fonts\ibm-plex-mono\OFL.txt and fonts\inter\OFL.txt.
+$licences = 'fonts\ibm-plex-sans\OFL.txt', 'fonts\ibm-plex-mono\OFL.txt', 'fonts\inter\OFL.txt'
 foreach ($licence in $licences) {
   New-Item -ItemType Directory (Split-Path (Join-Path $stage $licence)) -Force | Out-Null
   Copy-Item (Join-Path $root "assets\$licence") (Join-Path $stage $licence)
