@@ -226,3 +226,35 @@ fn a_new_canvas_colour_draws_a_sections_picture_again_on_it() {
         assert!(still >= 1, "rev {rev}");
     }
 }
+
+/// OpenBIM Studio's day theme: white cards, hairline greys, and the one blue for what is active. It is light, so picking it puts the
+/// window light, the settings file keeps it, and its ink reads on every ground it is drawn on.
+#[test]
+fn the_openbim_theme_is_light_achromatic_and_reads_everywhere() {
+    use crate::style::{OPENBIM, palette};
+    assert_eq!(BimApp::new(Session::new()).scheme, Scheme::OpenBim, "a window starts in the OpenBIM theme");
+    let file = std::env::temp_dir().join(format!("bimcraft-ui-openbim-{}", std::process::id())).join("settings.json");
+    let _ = std::fs::remove_dir_all(file.parent().unwrap());
+    let mut h = bimcraft(BOX);
+    h.state_mut().use_settings(file.clone());
+    h.run();
+    press(&mut h, "Settings");
+    h.get_by_role_and_label(Role::RadioButton, "OpenBIM").click_accesskit();
+    h.run();
+    press(&mut h, "Close");
+    assert!(!crate::style::dark(), "the OpenBIM theme is a day theme");
+    assert_eq!(pal().panel, OPENBIM.panel);
+    assert_eq!(pal().accent, Color32::from_rgb(0x0D, 0x99, 0xFF));
+    let kept: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    assert_eq!(kept["scheme"], "openbim");
+    for ground in [OPENBIM.panel, OPENBIM.bar, OPENBIM.control, OPENBIM.surface, OPENBIM.select_fill, OPENBIM.hover_fill] {
+        assert!(contrast(OPENBIM.text, ground) >= 7.0, "text on {ground:?}");
+        assert!(contrast(OPENBIM.muted, ground) >= 4.5, "muted on {ground:?}");
+        assert!(contrast(OPENBIM.accent_ink, ground) >= 4.5, "accent ink on {ground:?}");
+    }
+    assert!(contrast(OPENBIM.app_bar_text, OPENBIM.app_bar) >= 7.0, "the bar's lettering");
+    // Dark, the scheme has no colours of its own: the profile's dark ones.
+    let look = crate::style::Look { scheme: Scheme::OpenBim, ..Default::default() };
+    assert_eq!(palette(true, look), crate::style::DARK);
+    let _ = std::fs::remove_dir_all(file.parent().unwrap());
+}
