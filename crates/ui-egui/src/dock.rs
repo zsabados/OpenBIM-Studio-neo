@@ -966,7 +966,11 @@ impl BimApp {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let name = shown.title();
                 // The Tools palette is BIMCraft's ribbon in another dress: like the ribbon, no box closes it.
-                if shown != Palette::Tools && icon_button(ui, Icon::Close, &tf("Close {}", &[&name])).clicked() {
+                // The design's panel title is icon and name only: the Palettes menu in the bar closes and brings back.
+                if shown != Palette::Tools
+                    && !crate::tool_box::design_widths()
+                    && icon_button(ui, Icon::Close, &tf("Close {}", &[&name])).clicked()
+                {
                     self.docking.take(shown);
                 }
                 let r = icon_button(ui, Icon::Dock, &tf("Dock {}", &[&name]));

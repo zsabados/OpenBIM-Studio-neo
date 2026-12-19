@@ -1889,11 +1889,7 @@ fn list_row(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str) -> Re
 /// [`list_row`], its icon and name in `own` where it has an ink of its own ([`inked_button`]).
 /// An unavailable tool's ink: the design's disabled grey (#C2C2C2) in the new layout, a faded ink in the old.
 fn off(ink: Color32) -> Color32 {
-    if tool_box::design_widths() && !style::dark() {
-        Color32::from_rgb(0xC2, 0xC2, 0xC2)
-    } else {
-        ink.gamma_multiply(0.4)
-    }
+    if tool_box::design_widths() && !style::dark() { Color32::from_rgb(0xC2, 0xC2, 0xC2) } else { ink.gamma_multiply(0.4) }
 }
 
 fn list_row_in(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str, context: &str, own: Option<Color32>) -> Response {
@@ -5882,7 +5878,16 @@ impl BimApp {
         let ctx = ui.ctx().clone();
         let row = ui
             .horizontal(|ui| {
-                if icon_button(ui, Icon::Home, "Home").clicked() {
+                if tool_box::design_widths() {
+                    // The design's monogram, in the accent, in place of the house.
+                    let (rect, r) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
+                    r.widget_info(|| WidgetInfo::labeled(Role::Button, true, "Home"));
+                    ui.painter().rect_filled(rect, 6.0, pal().accent);
+                    ui.painter().text(rect.center(), Align2::CENTER_CENTER, "O", style::semibold(14.0), Color32::WHITE);
+                    if r.on_hover_text("Home").clicked() {
+                        self.toggle_home();
+                    }
+                } else if icon_button(ui, Icon::Home, "Home").clicked() {
                     self.toggle_home();
                 }
                 let file = egui::Button::new(RichText::new(t("File")).color(pal().app_bar_text)).frame(false).min_size(vec2(44.0, 24.0));
@@ -5912,7 +5917,7 @@ impl BimApp {
                         self.run("undo", json!({}));
                     }
                 }
-                if !family {
+                if !family && !tool_box::design_widths() {
                     self.steps_list(ui, false);
                 }
                 ui.add_space(4.0);
@@ -5923,7 +5928,7 @@ impl BimApp {
                         self.run("redo", json!({}));
                     }
                 }
-                if !family {
+                if !family && !tool_box::design_widths() {
                     self.steps_list(ui, true);
                 }
                 ui.spacing_mut().item_spacing.x = 8.0;
