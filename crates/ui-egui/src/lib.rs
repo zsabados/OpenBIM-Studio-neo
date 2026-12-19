@@ -1887,6 +1887,15 @@ fn list_row(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str) -> Re
 }
 
 /// [`list_row`], its icon and name in `own` where it has an ink of its own ([`inked_button`]).
+/// An unavailable tool's ink: the design's disabled grey (#C2C2C2) in the new layout, a faded ink in the old.
+fn off(ink: Color32) -> Color32 {
+    if tool_box::design_widths() && !style::dark() {
+        Color32::from_rgb(0xC2, 0xC2, 0xC2)
+    } else {
+        ink.gamma_multiply(0.4)
+    }
+}
+
 fn list_row_in(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str, context: &str, own: Option<Color32>) -> Response {
     if ribbon::left_out(label) {
         return ui.allocate_response(egui::Vec2::ZERO, Sense::hover());
@@ -1913,7 +1922,7 @@ fn list_row_in(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str, co
             p.rect_stroke(rect, 6.0, style::focus_ring(), StrokeKind::Inside);
         }
         let ink = if active { Color32::WHITE } else { own.unwrap_or(pal().icon) };
-        icons::paint(p, icon, Rect::from_center_size(rect.center(), vec2(18.0, 18.0)), if enabled { ink } else { ink.gamma_multiply(0.4) });
+        icons::paint(p, icon, Rect::from_center_size(rect.center(), vec2(18.0, 18.0)), if enabled { ink } else { off(ink) });
         return r.on_hover_text(format!("{label}\n{tip}"));
     }
     // A panel's list is at least a menu wide; the Tools palette's rows are as wide as its column.
@@ -1934,7 +1943,7 @@ fn list_row_in(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str, co
     if r.has_focus() {
         p.rect_stroke(rect, 6.0, style::focus_ring(), StrokeKind::Inside);
     }
-    let dim = |c: Color32| if enabled { c } else { c.gamma_multiply(0.4) };
+    let dim = |c: Color32| if enabled { c } else { off(c) };
     let ink = if solid { Color32::WHITE } else { own.unwrap_or(if active { pal().accent_ink } else { pal().icon }) };
     icons::paint(p, icon, Rect::from_center_size(rect.left_center() + vec2(18.0, 0.0), vec2(16.0, 16.0)), dim(ink));
     let text = if solid { Color32::WHITE } else { own.unwrap_or(if active { pal().accent_ink } else { pal().text }) };
