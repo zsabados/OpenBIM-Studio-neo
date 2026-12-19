@@ -631,7 +631,7 @@ pub(crate) struct Shown<'a> {
 pub(crate) fn card_failed(e: &str) -> Status {
     if e.starts_with(crate::gpu::LOST) {
         return crate::updates::failed(
-            crate::lang::t("The graphics card stopped responding: restart BIMCraft to draw the 3D view again").to_string(),
+            crate::lang::t("The graphics card stopped responding: restart OpenBIM Studio to draw the 3D view again").to_string(),
         );
     }
     crate::updates::failed(crate::lang::tf("The graphics card couldn't draw the 3D view ({}): it is drawn on the processor", &[e]))

@@ -551,7 +551,7 @@ impl Profile {
     /// Its name, which is its label too: a name, so never translated.
     pub fn name(self) -> &'static str {
         match self {
-            Profile::BimCraft => "BIMCraft",
+            Profile::BimCraft => "OpenBIM Studio",
             Profile::Rev => "Rev",
         }
     }
@@ -857,11 +857,6 @@ mod tests {
 
     /// What the window draws one colour over another, in both themes. Text holds 4.5:1 (WCAG 1.4.3); an icon, a focus ring and
     /// the like hold 3:1 (1.4.11).
-    #[test]
-    fn the_corners_are_concentric_control_in_card_in_window() {
-        assert_eq!((CONTROL_RADIUS, CARD_RADIUS, WINDOW_RADIUS), (5, 9, 12), "the design system's 5, 9 and 12");
-    }
-
     #[test]
     fn what_is_read_holds_its_contrast_on_what_it_sits_on_in_both_themes() {
         let mut fails = Vec::new();

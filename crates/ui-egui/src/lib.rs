@@ -3105,7 +3105,7 @@ impl BimApp {
     pub(crate) fn window_title(&self, view: &str) -> String {
         let file = self.project_file_stem().map(|f| format!("{f} · ")).unwrap_or_default();
         let star = if self.dirty() { "*" } else { "" };
-        format!("{file}{}{star} · {view} · {}BIMCraft", self.session.model.name, self.cowork_title())
+        format!("{file}{}{star} · {view} · {}OpenBIM Studio", self.session.model.name, self.cowork_title())
     }
 
     /// What the window's own title bar says: the file, the project and the view, or the project and the view when the file's name
@@ -3201,7 +3201,7 @@ impl BimApp {
         self.watch_window(&ctx);
         let view = self.view_title(self.sheet);
         let title = match self.family_title() {
-            Some(family) => format!("{family} · BIMCraft"),
+            Some(family) => format!("{family} · OpenBIM Studio"),
             None => self.window_title(&view),
         };
         if title != self.title {
@@ -3378,7 +3378,7 @@ impl BimApp {
             ui.painter().text(
                 bar.left_center() + vec2(14.0, 0.0),
                 Align2::LEFT_CENTER,
-                "BIMCraft",
+                "OpenBIM Studio",
                 FontId::proportional(12.5),
                 pal().app_bar_muted,
             );
@@ -5492,7 +5492,7 @@ impl BimApp {
     fn save_as(&mut self, ctx: &Context, then: Option<Pending>) {
         let later = ctx.clone();
         let before = self.session.path.clone();
-        self.ask_path(ctx, msg!("BIMCraft project"), &files::SAVED, move |app, p| {
+        self.ask_path(ctx, msg!("OpenBIM Studio project"), &files::SAVED, move |app, p| {
             let saved = app.save_to(&p);
             // A scan's index the project it was saved from keeps: the box asks whether to move or copy it.
             if saved && then.is_none() {
@@ -5847,7 +5847,7 @@ impl BimApp {
             }
             Pending::Open => {
                 let revit = self.revit.is_some();
-                let name = t(if revit { msg!("BIMCraft project, IFC or Revit") } else { "BIMCraft project or IFC" });
+                let name = t(if revit { msg!("OpenBIM Studio project, IFC or Revit") } else { "OpenBIM Studio project or IFC" });
                 let dialog = rfd::AsyncFileDialog::new().add_filter(name, &revit::open_extensions(revit));
                 self.ask_file(ctx, dialog, false, |app, path| {
                     app.open_path(&path);
@@ -7248,7 +7248,7 @@ impl BimApp {
     fn insert_tab(&mut self, ui: &mut Ui) {
         panel(ui, msg!("Link"), |ui| {
             let tip = msg!(
-                "Link Model (LK): another project, a BIMCraft file or an IFC, shown in this one as a reference that can't be edited: halftone in the plans, the sections and the 3D view, and snapped to"
+                "Link Model (LK): another project, a OpenBIM Studio file or an IFC, shown in this one as a reference that can't be edited: halftone in the plans, the sections and the 3D view, and snapped to"
             );
             if big_button(ui, Icon::Link, "Link Model", false, tip).clicked() {
                 self.link_dialog = true;
@@ -7321,8 +7321,9 @@ impl BimApp {
     /// Collaborate: Co-Work, others working on this project live.
     fn collaborate_tab(&mut self, ui: &mut Ui) {
         panel(ui, msg!("Work Together"), |ui| {
-            let tip =
-                msg!("Co-Work (CW): host this project for others on BIMCraft, or join someone's session, and see each other's edits live");
+            let tip = msg!(
+                "Co-Work (CW): host this project for others on OpenBIM Studio, or join someone's session, and see each other's edits live"
+            );
             if big_button(ui, Icon::Cowork, "Co-Work", self.cowork_dialog.is_some(), tip).clicked() {
                 self.open_cowork();
             }

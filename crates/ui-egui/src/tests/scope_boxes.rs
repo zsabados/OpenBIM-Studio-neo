@@ -130,7 +130,7 @@ fn scope_box_screenshots() {
          scope_box {{\"name\": \"Wing A\", \"min\": [-1000, -1000], \"max\": [9000, 7000], \"rotation\": 15}}"
     );
     type Build = fn(&str) -> Harness<'static, BimApp>;
-    let profiles: [(&str, Build); 2] = [("Rev", wide), ("BIMCraft", bimcraft)];
+    let profiles: [(&str, Build); 2] = [("Rev", wide), ("OpenBIM Studio", bimcraft)];
     for (profile, build) in profiles {
         for look in ["Light", "Dark", "Dark UI, Light Canvas"] {
             let mut h = build(&script);
