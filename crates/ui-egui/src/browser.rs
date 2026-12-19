@@ -868,7 +868,16 @@ impl BimApp {
                 ui.selectable_label(on && !open_view, text)
             };
             if let Some(bar) = bar {
-                ui.painter().set(bar, egui::epaint::RectShape::filled(r.rect, 5.0, pal().accent));
+                // Across the whole row, edge to edge in the palette, as the design draws the active view.
+                let full = if crate::tool_box::design_widths() {
+                    Rect::from_min_max(
+                        egui::pos2(ui.clip_rect().left() + 4.0, r.rect.top()),
+                        egui::pos2(ui.max_rect().right() - 4.0, r.rect.bottom()),
+                    )
+                } else {
+                    r.rect
+                };
+                ui.painter().set(bar, egui::epaint::RectShape::filled(full, 5.0, pal().accent));
             }
             // A drag's release can still report a click on the row. Remember that a drag is in
             // progress and ignore the click; the flag is cleared on the next frame after release.
@@ -992,6 +1001,18 @@ impl BimApp {
                 self.browser_node(ui, kid, &left, &path, act, click);
             }
         });
+        if crate::tool_box::design_widths() && !node.kids.is_empty() {
+            // The design's counts, at the right of a group's row.
+            let n = node.kids.iter().filter(|k| k.shows(&left)).count();
+            let row = shown.header_response.rect;
+            ui.painter().text(
+                egui::pos2(ui.max_rect().right() - 8.0, row.center().y),
+                egui::Align2::RIGHT_CENTER,
+                n.to_string(),
+                egui::FontId::proportional(11.5),
+                pal().muted,
+            );
+        }
         if reveal {
             if self.browser_scroll {
                 shown.header_response.scroll_to_me(Some(egui::Align::Center));

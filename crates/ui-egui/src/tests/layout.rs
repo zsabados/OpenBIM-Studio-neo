@@ -19,6 +19,16 @@ fn the_layout_in_three_looks() {
             h.set_size(vec2(1600., 1000.));
             h.run();
             h.render().unwrap().save(std::path::Path::new(&folder).join(format!("layout-{name}-{width}.png"))).unwrap();
+            // A 3D view, where some tools of the plan are unavailable and show in the design's disabled grey.
+            if width == "148" {
+                h.state_mut().open_3d(None);
+                h.run();
+                h.render().unwrap().save(std::path::Path::new(&folder).join(format!("layout-{name}-3d.png"))).unwrap();
+                // The View tab, whose Title Block, Place View and Tile Views stand disabled on a plan.
+                h.state_mut().tab = crate::Tab::View;
+                h.run();
+                h.render().unwrap().save(std::path::Path::new(&folder).join(format!("layout-{name}-disabled.png"))).unwrap();
+            }
         }
     }
 }

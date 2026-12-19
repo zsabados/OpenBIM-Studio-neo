@@ -560,6 +560,13 @@ pub(crate) fn panel(ui: &mut Ui, title: &str, mut add: impl FnMut(&mut Ui)) {
             } else {
                 // Painted: a panel may be named as a tab is (the Structure tab's Structure panel), and its tools say the rest. Its
                 // name takes the right click that opens the panels menu, and names it for screen readers; a left click does nothing.
+                if crate::tool_box::design_widths() && ui.cursor().top() - ui.min_rect().top() > 1.0 {
+                    // The same room before every group, and a thin line to part it from the one above.
+                    ui.add_space(4.0);
+                    let y = ui.cursor().top();
+                    ui.painter().hline(ui.max_rect().x_range(), y, Stroke::new(1.0, pal().border));
+                    ui.add_space(2.0);
+                }
                 let (r, label) = ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::click());
                 label.widget_info(|| WidgetInfo::labeled(Role::Label, true, t(title)));
                 let at = r.left_bottom() - vec2(0.0, 6.0);

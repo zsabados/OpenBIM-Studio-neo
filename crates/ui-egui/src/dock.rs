@@ -973,6 +973,12 @@ impl BimApp {
                 {
                     self.docking.take(shown);
                 }
+                // The design's panel title has no dock icon: the title's right-click menu docks.
+                if crate::tool_box::design_widths() && !floating {
+                    // The header keeps its height without the icon.
+                    ui.allocate_exact_size(vec2(1.0, 24.0), Sense::hover());
+                    return;
+                }
                 let r = icon_button(ui, Icon::Dock, &tf("Dock {}", &[&name]));
                 Popup::menu(&r).show(|ui| self.dock_menu(ui, shown, rect));
             });

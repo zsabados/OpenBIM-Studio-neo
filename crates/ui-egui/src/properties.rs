@@ -1280,8 +1280,16 @@ pub(crate) fn group_header(ui: &mut Ui, group: &str, open: bool) -> bool {
     let (r, response) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::click());
     response.widget_info(|| WidgetInfo::selected(Role::DisclosureTriangle, true, open, group));
     let p = ui.painter();
-    p.rect_filled(r, 0.0, if response.hovered() { pal().hover_fill } else { pal().bar });
-    p.text(r.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER, group, FontId::proportional(13.0), pal().text);
+    if crate::tool_box::design_widths() {
+        // The design's section header: bold text on white, a fill only under the pointer.
+        if response.hovered() {
+            p.rect_filled(r, 0.0, pal().hover_fill);
+        }
+        p.text(r.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER, group, crate::style::semibold(13.0), pal().text);
+    } else {
+        p.rect_filled(r, 0.0, if response.hovered() { pal().hover_fill } else { pal().bar });
+        p.text(r.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER, group, FontId::proportional(13.0), pal().text);
+    }
     // A chevron on the right, pointing down while the group is open.
     let c = pos2(r.right() - 12.0, r.center().y);
     let chevron =
@@ -1299,7 +1307,9 @@ pub(crate) fn grid(ui: &mut Ui, id: impl egui::AsIdSalt, add: impl FnOnce(&mut U
     Frame::new().inner_margin(Margin { left: 8, right: 0, top: 2, bottom: 6 }).show(ui, |ui| {
         // Room left for the palette's scroll bar: one that comes would otherwise push the rows past the card.
         let half = (ui.available_width() - ui.spacing().item_spacing.x - ui.spacing().scroll.bar_width) / 2.0;
-        Grid::new(id).num_columns(2).min_col_width(half).max_col_width(half).show(ui, add);
+        // The design's labels stand in a column of 88 px, a little wider only for a long name, never half the palette.
+        let (min, max) = if crate::tool_box::design_widths() { (88.0, 124.0) } else { (half, half) };
+        Grid::new(id).num_columns(2).min_col_width(min).max_col_width(max).show(ui, add);
     });
 }
 
