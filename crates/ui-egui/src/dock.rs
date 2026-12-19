@@ -292,10 +292,6 @@ pub enum Target {
     Float(Pos2),
 }
 
-/// How wide a side holding the Tools palette alone starts, in points.
-const TOOLS_WIDTH: f32 = 240.0;
-/// How much wider the right side starts than the left, in points.
-const RIGHT_EXTRA: f32 = 12.0;
 /// A palette's window, when it starts floating.
 pub const FLOAT_SIZE: Vec2 = vec2(300.0, 420.0);
 /// A view's window, when it starts floating.
@@ -778,23 +774,33 @@ impl BimApp {
             }
             // A side of the Tools palette alone is a rail and a column of names wide.
             let tools = stacks.len() == 1 && stacks[0].tabs == [Palette::Tools];
-            let width = if tools { TOOLS_WIDTH } else { 290.0 };
+            let width = if tools {
+                crate::tool_box::tools_width()
+            } else if side == Side::Right {
+                crate::tool_box::right_width()
+            } else {
+                290.0
+            };
             // A palette's content must never widen the side it docks on over most of the view: a plugin's table, or a
             // long label, would otherwise push the dock across the drawing. It is still resizable up to this cap.
             let most = (ui.available_width() * 0.5).max(320.0);
             let panel = match side {
-                Side::Left => Panel::left("dock-left").default_size(width),
+                Side::Left => Panel::left(("dock-left", tools.then_some(width as u32))).default_size(width),
                 // The right side's card meets the window's edge, where its scroll bar must clear the edge that resizes the window.
-                Side::Right => Panel::right("dock-right").default_size(width + RIGHT_EXTRA),
+                Side::Right => Panel::right("dock-right").default_size(width),
                 Side::Bottom => Panel::bottom("dock-bottom").default_size(240.0),
             };
-            let _shown = panel
-                .frame(frame)
-                .show_separator_line(false)
-                .resizable(true)
-                .min_size(140.0)
-                .max_size(most)
-                .show(ui, |ui| self.dock_side(ui, side, &stacks));
+            // The Tools palette in an icon width is as wide as that width, not what its content asks (`tool_box.rs`).
+            let panel = if tools && crate::tool_box::design_widths() && crate::tool_box::icons_only() {
+                panel.exact_size(width).resizable(false)
+            } else {
+                panel.resizable(true).min_size(if tools { 40.0 } else { 140.0 }).max_size(if tools {
+                    width.max(most.min(240.0))
+                } else {
+                    most
+                })
+            };
+            let _shown = panel.frame(frame).show_separator_line(false).show(ui, |ui| self.dock_side(ui, side, &stacks));
             // egui 0.38 keys PanelState by a nested parent's id; the tests read the panel's rect from here instead.
             #[cfg(test)]
             {
@@ -913,7 +919,10 @@ impl BimApp {
             let title = self.palette_title(shown);
             back.widget_info(|| WidgetInfo::labeled(Role::Label, true, &title));
             let at = rect.left_center() + vec2(12.0, 0.0);
-            ui.painter().text(at, Align2::LEFT_CENTER, title, crate::style::semibold(13.0), pal().text);
+            // The Tools palette in its icon widths has no room for its name; the buttons keep it for screen readers.
+            if !(shown == Palette::Tools && crate::tool_box::icons_only()) {
+                ui.painter().text(at, Align2::LEFT_CENTER, title, crate::style::semibold(13.0), pal().text);
+            }
         }
         let back = if let Palette::Plugin(i) = shown
             && let Some(panel) = plugin_palette(i)

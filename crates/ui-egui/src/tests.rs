@@ -2325,15 +2325,17 @@ fn painted_text(h: &Harness<BimApp>) -> Vec<String> {
 
 /// How many boxes filled with `fill` the last frame painted: a reading's field in the accent's selection fill, say.
 fn painted_boxes(h: &Harness<BimApp>, fill: egui::Color32) -> usize {
-    fn walk(s: &egui::Shape, fill: egui::Color32, n: &mut usize) {
+    // The Navigator's open-view bar is the accent too: only what the palettes leave to the drawing counts.
+    fn walk(s: &egui::Shape, fill: egui::Color32, apart: egui::Rect, n: &mut usize) {
         match s {
-            egui::Shape::Rect(r) if r.fill == fill => *n += 1,
-            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, fill, n)),
+            egui::Shape::Rect(r) if r.fill == fill && !apart.contains_rect(r.rect) => *n += 1,
+            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, fill, apart, n)),
             _ => {}
         }
     }
+    let apart = h.state().browser_rect;
     let mut n = 0;
-    h.output().shapes.iter().for_each(|c| walk(&c.shape, fill, &mut n));
+    h.output().shapes.iter().for_each(|c| walk(&c.shape, fill, apart, &mut n));
     n
 }
 
@@ -7679,6 +7681,7 @@ mod guides;
 mod inspector;
 mod korean;
 mod labels;
+mod layout;
 mod light_canvas;
 mod lines;
 mod lineweights;

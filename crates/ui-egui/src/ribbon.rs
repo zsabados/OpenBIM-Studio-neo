@@ -128,10 +128,18 @@ pub(crate) fn rows(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
     LISTING.with(|l| l.set(true));
     IN_PALETTE.with(|p| p.set(true));
     IN_TOOLS.with(|i| i.set(true));
-    ui.vertical(|ui| {
-        ui.spacing_mut().item_spacing.y = 0.0;
-        add(ui);
-    });
+    if crate::tool_box::icons_only() {
+        // Icons alone: as many to a row as the column holds.
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+            add(ui);
+        });
+    } else {
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            add(ui);
+        });
+    }
     IN_TOOLS.with(|i| i.set(false));
     IN_PALETTE.with(|p| p.set(false));
     LISTING.with(|l| l.set(false));
@@ -527,6 +535,13 @@ pub(crate) fn panel(ui: &mut Ui, title: &str, mut add: impl FnMut(&mut Ui)) {
                     toggle_panel(&key);
                 }
                 panel_menu_popup(&r, &key);
+            } else if crate::tool_box::icons_only() {
+                // Icons alone: the panel's name is a rule between its tools and the next's (still named for screen readers).
+                ui.end_row();
+                let (r, label) = ui.allocate_exact_size(vec2(ui.available_width().max(8.0), 10.0), Sense::hover());
+                label.widget_info(|| WidgetInfo::labeled(Role::Label, true, t(title)));
+                ui.painter().hline(r.x_range().shrink(4.0), r.center().y, Stroke::new(1.0, pal().border));
+                ui.end_row();
             } else {
                 // Painted: a panel may be named as a tab is (the Structure tab's Structure panel), and its tools say the rest. Its
                 // name takes the right click that opens the panels menu, and names it for screen readers; a left click does nothing.
