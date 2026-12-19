@@ -34,6 +34,30 @@ fn the_layout_in_three_looks() {
                 h.set_size(vec2(1196., 700.));
                 h.run();
                 h.render().unwrap().save(std::path::Path::new(&folder).join(format!("layout-{name}-home.png"))).unwrap();
+                // The same page in Portuguese, with recent projects, one of them gone from its folder.
+                let dir = std::path::Path::new(&folder).join("recentes");
+                std::fs::create_dir_all(&dir).unwrap();
+                let day = std::time::Duration::from_secs(86_400);
+                h.state_mut().recent.push(&dir.join("Galpao Norte.ifc"));
+                for (file, age) in [("Escola Municipal.ifc", 40), ("Reforma Ap 302.ifc", 1), ("Casa Silva.ifc", 0)] {
+                    let path = dir.join(file);
+                    std::fs::write(&path, b"ISO-10303-21;").unwrap();
+                    std::fs::File::options()
+                        .write(true)
+                        .open(&path)
+                        .unwrap()
+                        .set_modified(std::time::SystemTime::now() - day * age)
+                        .unwrap();
+                    h.state_mut().recent.push(&path);
+                }
+                h.state_mut().lang = crate::lang::Lang::Portuguese;
+                for _ in 0..30 {
+                    h.run();
+                    std::thread::sleep(std::time::Duration::from_millis(20));
+                }
+                h.render().unwrap().save(std::path::Path::new(&folder).join(format!("layout-{name}-home-pt.png"))).unwrap();
+                h.state_mut().lang = crate::lang::Lang::English;
+                h.state_mut().recent.clear();
             }
         }
     }

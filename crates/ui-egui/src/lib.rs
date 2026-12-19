@@ -3395,7 +3395,7 @@ impl BimApp {
                     });
                     // The search stands against the right end, left of the window's own buttons.
                     let end = bar.right() - if self.own_bar() { 3.0 * titlebar::BUTTON_WIDTH } else { 0.0 } - 8.0;
-                    let at = Rect::from_min_size(pos2(end - 240.0, bar.center().y - 12.0), vec2(240.0, 24.0));
+                    let at = Rect::from_min_size(pos2(end - 190.0, bar.center().y - 12.0), vec2(190.0, 24.0));
                     if ui.put(at, |ui: &mut Ui| find::button(ui)).clicked() {
                         self.find = Some(String::new());
                     }
@@ -5999,7 +5999,7 @@ impl BimApp {
         let at = Rect::from_min_size(pos2(end - 26.0, row.center().y - 12.0), vec2(26.0, 24.0));
         if design {
             // The design's search sits against the bar's right end.
-            let at = Rect::from_min_size(pos2(end - 240.0, row.center().y - 12.0), vec2(240.0, 24.0));
+            let at = Rect::from_min_size(pos2(end - 190.0, row.center().y - 12.0), vec2(190.0, 24.0));
             if ui.put(at, |ui: &mut Ui| find::button(ui)).clicked() {
                 self.find = Some(String::new());
             }
@@ -6757,15 +6757,22 @@ impl BimApp {
 
     /// One of the design's menu buttons: small, outlined on white, as the start page draws them.
     fn design_menu(&mut self, ui: &mut Ui, label: &str, enabled: bool, content: impl FnOnce(&mut Self, &mut Ui)) {
-        let ink = if enabled { pal().text } else { Color32::from_rgb(0xC2, 0xC2, 0xC2) };
-        let button = egui::Button::new(RichText::new(t(label)).color(ink).size(12.5))
-            .fill(pal().surface)
-            .stroke(Stroke::new(1.0, pal().border))
+        let edge = Color32::from_rgb(0xDC, 0xDC, 0xDC);
+        if !enabled {
+            // Kept as a pill, white at 94% over the landscape, its name in #C2C2C2: seen, never pressed.
+            let galley = ui.painter().layout_no_wrap(t(label).to_string(), FontId::proportional(12.5), Color32::from_rgb(0xC2, 0xC2, 0xC2));
+            let (rect, r) = ui.allocate_exact_size(vec2((galley.size().x + 24.0).max(48.0), 24.0), Sense::hover());
+            r.widget_info(|| WidgetInfo::labeled(Role::Button, false, t(label)));
+            ui.painter().rect(rect, 5.0, Color32::from_rgba_unmultiplied(255, 255, 255, 240), Stroke::new(1.0, edge), StrokeKind::Inside);
+            ui.painter().galley(rect.center() - galley.size() / 2.0, galley, Color32::from_rgb(0xC2, 0xC2, 0xC2));
+            return;
+        }
+        let button = egui::Button::new(RichText::new(t(label)).color(pal().text).size(12.5))
+            .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 245))
+            .stroke(Stroke::new(1.0, edge))
             .corner_radius(5.0)
             .min_size(vec2(48.0, 24.0));
-        ui.add_enabled_ui(enabled, |ui| {
-            MenuButton::from_button(button).ui(ui, |ui| content(self, ui));
-        });
+        MenuButton::from_button(button).ui(ui, |ui| content(self, ui));
     }
 
     /// The design's menus after File: Edit, View, Model, Annotate and Help. Without a project open (the start page) Edit,
