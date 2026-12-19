@@ -217,7 +217,7 @@ impl BimApp {
                 if offline {
                     ui.label(
                         RichText::new(t(
-                            "This BIMCraft has no network access (BIMCRAFT_NO_NETWORK is set, or it runs in a sandbox that has none).",
+                            "This OpenBIM Studio has no network access (BIMCRAFT_NO_NETWORK is set, or it runs in a sandbox that has none).",
                         ))
                         .color(pal().error),
                     );
@@ -353,7 +353,7 @@ impl BimApp {
             None
         };
         let Some(geo) = self.session.geo.clone() else {
-            return self.area_error(t("This BIMCraft has no network access.").to_string());
+            return self.area_error(t("This OpenBIM Studio has no network access.").to_string());
         };
         if self.site.job.is_some() {
             return;
@@ -400,7 +400,7 @@ impl BimApp {
             Err(e) => return self.area_error(e),
         };
         let Some(real) = self.session.geo.clone() else {
-            return self.area_error(t("This BIMCraft has no network access.").to_string());
+            return self.area_error(t("This OpenBIM Studio has no network access.").to_string());
         };
         let held = Prefetched::new(real.clone(), job.bbox).with_osm(fetched.query, fetched.reply);
         // The unchanged command, over what was fetched; the real fetcher comes back whatever it says.

@@ -394,8 +394,7 @@ impl BimApp {
             ui.add_space(14.0);
             ui.vertical(|ui| {
                 ui.add_space(4.0);
-                let name = if crate::tool_box::design_widths() { "OpenBIM Studio" } else { "BIMCraft" };
-                ui.label(RichText::new(name).font(FontId::proportional(34.0)).strong().color(pal().text));
+                ui.label(RichText::new("OpenBIM Studio").font(FontId::proportional(34.0)).strong().color(pal().text));
                 ui.label(RichText::new(t("Building information modelling, open and free.")).size(15.0).color(pal().muted));
             });
         });
@@ -409,12 +408,10 @@ impl BimApp {
             *click = Some(Click::New);
         }
         ui.add_space(10.0);
-        let named = crate::tool_box::design_widths();
-        let what = match (self.revit.is_some(), named) {
-            (true, false) => msg!("A BIMCraft project, an IFC or a Revit file."),
-            (false, false) => msg!("A BIMCraft project or an IFC file."),
-            (true, true) => msg!("An OpenBIM Studio project, an IFC or a Revit file."),
-            (false, true) => msg!("An OpenBIM Studio project or an IFC file."),
+        let what = if self.revit.is_some() {
+            msg!("An OpenBIM Studio project, an IFC or a Revit file.")
+        } else {
+            msg!("An OpenBIM Studio project or an IFC file.")
         };
         if action(ui, Icon::Open, msg!("Open…"), what, &format!("{cmd}O")).clicked() {
             *click = Some(Click::Open);
@@ -599,17 +596,17 @@ impl BimApp {
                 } else if ui.button(t("Download")).clicked() {
                     *click = Some(Click::Page(release.page.clone()));
                 }
-                pill(ui, &tf("BIMCraft {} is available", &[&version]), pal().accent);
+                pill(ui, &tf("OpenBIM Studio {} is available", &[&version]), pal().accent);
             }
             State::Downloading { release, .. } => {
                 ui.spinner();
-                ui.label(tf("Downloading BIMCraft {}…", &[&release.version.to_string()]));
+                ui.label(tf("Downloading OpenBIM Studio {}…", &[&release.version.to_string()]));
             }
             State::Ready { release, .. } => {
                 if ui.button(RichText::new(t("Restart and install")).strong()).clicked() {
                     *click = Some(Click::Restart);
                 }
-                pill(ui, &tf("BIMCraft {} is ready to install", &[&release.version.to_string()]), pal().accent);
+                pill(ui, &tf("OpenBIM Studio {} is ready to install", &[&release.version.to_string()]), pal().accent);
             }
             State::Installing { .. } => {
                 ui.spinner();
@@ -619,7 +616,7 @@ impl BimApp {
                 ui.label(RichText::new(t("Checking for updates…")).color(pal().muted));
             }
             State::Idle if u.up_to_date() => {
-                ui.label(RichText::new(tf("BIMCraft {} is up to date", &[&current])).color(pal().muted));
+                ui.label(RichText::new(tf("OpenBIM Studio {} is up to date", &[&current])).color(pal().muted));
                 let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                 icons::paint(ui.painter(), Icon::Check, rect, pal().context);
             }

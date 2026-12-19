@@ -184,7 +184,7 @@ impl Profile {
 
     pub fn name(self) -> &'static str {
         match self {
-            Profile::BimCraft => "BIMCraft",
+            Profile::BimCraft => "OpenBIM Studio",
             Profile::Revit => "Revit-like",
             Profile::Archicad => "Archicad-like",
             Profile::Empty => "Empty",

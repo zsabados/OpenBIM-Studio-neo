@@ -372,7 +372,7 @@ fn a_card_that_failed_leaves_the_view_on_the_processor_and_the_page_says_why() {
     assert!(h.query_by_label_contains("the card ran away").is_some());
 }
 
-const RESTART: &str = "The graphics card stopped responding: restart BIMCraft to draw the 3D view again";
+const RESTART: &str = "The graphics card stopped responding: restart OpenBIM Studio to draw the 3D view again";
 
 #[test]
 fn a_lost_card_says_to_restart_and_another_failure_says_why() {

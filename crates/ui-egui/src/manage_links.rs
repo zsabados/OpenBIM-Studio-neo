@@ -13,7 +13,7 @@ use crate::style::pal;
 
 /// The tabs: the kind `links` names each, and what the dialog calls it.
 pub(crate) const TABS: [(&str, &str); 7] = [
-    ("projects", msg!("BIMCraft")),
+    ("projects", msg!("OpenBIM Studio")),
     ("ifc", "IFC"),
     ("cad", msg!("CAD Formats")),
     ("pdf", msg!("PDFs")),

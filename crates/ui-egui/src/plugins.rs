@@ -207,7 +207,7 @@ impl BimApp {
         self.place_plugins();
         if !restarts.is_empty() {
             self.status = crate::Status {
-                text: tf("{} plugin update(s) installed; restart BIMCraft to run them.", &[&restarts.len().to_string()]),
+                text: tf("{} plugin update(s) installed; restart OpenBIM Studio to run them.", &[&restarts.len().to_string()]),
                 error: false,
                 folders: Vec::new(),
             };
@@ -333,7 +333,7 @@ impl BimApp {
         match self.plugins.apply_reviewed(shown) {
             Ok(installed) => {
                 self.status = crate::Status {
-                    text: format!("{} installed. Restart BIMCraft to run it.", installed.installed),
+                    text: format!("{} installed. Restart OpenBIM Studio to run it.", installed.installed),
                     error: false,
                     folders: Vec::new(),
                 };
@@ -346,7 +346,7 @@ impl BimApp {
         match self.plugins.rollback_update(id, None) {
             Ok(installed) => {
                 self.status = crate::Status {
-                    text: format!("{} restored. Restart BIMCraft to run it.", installed.installed),
+                    text: format!("{} restored. Restart OpenBIM Studio to run it.", installed.installed),
                     error: false,
                     folders: Vec::new(),
                 };
@@ -624,7 +624,7 @@ impl BimApp {
                 });
                 ui.label(
                     RichText::new(t(
-                        "A plugin is a folder with plugin.json and its module; BIMCraft runs its functions in a sandbox, through commands.",
+                        "A plugin is a folder with plugin.json and its module; OpenBIM Studio runs its functions in a sandbox, through commands.",
                     ))
                     .color(pal().muted),
                 );
@@ -809,7 +809,7 @@ fn plugin_row(ui: &mut Ui, p: &PluginView, asked: &mut Option<Asked>) {
             let count = if p.functions == 1 { t("1 function").to_string() } else { tf("{} functions", &[&p.functions.to_string()]) };
             ui.label(RichText::new(format!("{}{author} · {count}", p.id)).color(pal().muted));
             if p.restart {
-                ui.label(RichText::new(t("Update installed; restart BIMCraft to run it.")).color(pal().muted).size(12.0));
+                ui.label(RichText::new(t("Update installed; restart OpenBIM Studio to run it.")).color(pal().muted).size(12.0));
             }
             if let Some(check) = &p.check
                 && check.available != check.current

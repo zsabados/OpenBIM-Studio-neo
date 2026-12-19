@@ -1090,14 +1090,14 @@ impl BimApp {
             done = true;
         }
         if import_standard {
-            let dialog = rfd::AsyncFileDialog::new().add_filter(t("BIMCraft standard"), &[bimcraft_core::files::STANDARD]);
+            let dialog = rfd::AsyncFileDialog::new().add_filter(t("OpenBIM Studio standard"), &[bimcraft_core::files::STANDARD]);
             self.ask_file(ctx, dialog, false, |app, path| {
                 app.import_standard_file(&path);
             });
         }
         if export_standard && let Some(name) = d.selected_custom.clone() {
             let dialog = rfd::AsyncFileDialog::new()
-                .add_filter(t("BIMCraft standard"), &[bimcraft_core::files::STANDARD])
+                .add_filter(t("OpenBIM Studio standard"), &[bimcraft_core::files::STANDARD])
                 .set_file_name(bimcraft_core::files::file_name(&name, bimcraft_core::files::STANDARD));
             self.ask_file(ctx, dialog, true, move |app, path| {
                 app.export_standard_file(&name, &path);

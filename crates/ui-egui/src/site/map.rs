@@ -416,7 +416,7 @@ fn canvas(ui: &mut Ui, b: &mut MapBox, online: bool) {
             painter.hline(rect.x_range(), rect.min.y + y as f32, line);
             painter.text(at(2.0, y + 2.0), Align2::LEFT_TOP, format!("{lat}°"), font.clone(), pal().muted);
         }
-        let why = if online { t("Map tiles are not here (yet)") } else { t("No map: this BIMCraft has no network access") };
+        let why = if online { t("Map tiles are not here (yet)") } else { t("No map: this OpenBIM Studio has no network access") };
         painter.text(rect.center_top() + vec2(0.0, 18.0), Align2::CENTER_TOP, why, FontId::proportional(13.0), pal().muted);
     }
 

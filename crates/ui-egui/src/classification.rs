@@ -28,7 +28,7 @@ use crate::style::pal;
 const BATCH: usize = 25;
 
 /// What a batch is asked with, before the brief: the assistant's model has its tools, and this task needs none.
-const LEAD: &str = "This is a task from BIMCraft's Classification Manager, not a chat: use no tool, everything you need is below. \
+const LEAD: &str = "This is a task from OpenBIM Studio's Classification Manager, not a chat: use no tool, everything you need is below. \
 Answer with the JSON object only.";
 
 /// How long a code given by hand blinks.
@@ -372,7 +372,7 @@ impl BimApp {
         ui.label(RichText::new(sys.note).color(pal().muted).small());
         ui.add_space(6.0);
         if !sys.tables.is_empty() {
-            ui.label(RichText::new(t("1. Load the tables you hold, from their .csv or .xlsx. BIMCraft ships none.")).strong());
+            ui.label(RichText::new(t("1. Load the tables you hold, from their .csv or .xlsx. OpenBIM Studio ships none.")).strong());
             Grid::new("classification-tables").striped(true).num_columns(5).show(ui, |ui| {
                 for h in [msg!("Table"), msg!("Whose code"), msg!("Loaded"), "", ""] {
                     ui.label(RichText::new(t(h)).strong());
