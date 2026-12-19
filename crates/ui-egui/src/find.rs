@@ -67,7 +67,7 @@ pub(crate) fn button(ui: &mut egui::Ui) -> egui::Response {
 /// The design's search: a white pill with a #DCDCDC border, as the menus beside it, its name and its shortcut.
 fn design_button(ui: &mut egui::Ui) -> egui::Response {
     let name = t("Find a command");
-    let (rect, r) = ui.allocate_exact_size(vec2(190.0, 24.0), Sense::click());
+    let (rect, r) = ui.allocate_exact_size(vec2(190.0, 26.0), Sense::click());
     r.widget_info(|| WidgetInfo::labeled(Role::Button, true, name));
     let p = ui.painter();
     let fill =

@@ -7,13 +7,14 @@ use std::collections::BTreeSet;
 
 use bimcraft_i18n::msg;
 use egui::containers::menu::MenuButton;
-use egui::{Button, RichText, TextEdit, Ui, vec2};
+use egui::{Button, Color32, RichText, TextEdit, Ui, vec2};
 use serde_json::{Value, json};
 
 use crate::BimApp;
 use crate::dock::{Docking, Palette, Policy};
 use crate::lang::t;
 use crate::style::{Profile, pal};
+use crate::tool_box;
 
 /// The most presets kept, and the longest name one has.
 pub const MOST: usize = 32;
@@ -257,7 +258,7 @@ impl BimApp {
     /// The chip on BIMCraft's title bar: the project's scale, and under it the scales and the presets, to switch at any time.
     pub(crate) fn scale_chip(&mut self, ui: &mut Ui) {
         let chip =
-            Button::new(RichText::new(t(self.scale.name())).color(pal().app_bar_text)).fill(pal().app_bar_hover).min_size(vec2(64.0, 24.0));
+            Button::new(RichText::new(t(self.scale.name())).color(if tool_box::design_widths() { pal().text } else { pal().app_bar_text })).fill(if tool_box::design_widths() { Color32::TRANSPARENT } else { pal().app_bar_hover }).min_size(vec2(64.0, 24.0));
         MenuButton::from_button(chip).ui(ui, |ui| {
             ui.label(RichText::new(t("Project scale")).strong());
             for s in Scale::ALL {

@@ -1739,7 +1739,11 @@ fn boxed<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
         .stroke(Stroke::new(1.0, Color32::from_rgb(0xDC, 0xDC, 0xDC)))
         .corner_radius(5.0)
         .inner_margin(Margin::symmetric(2, 0))
-        .show(ui, add)
+        .show(ui, |ui| {
+            // Every bar button stands 26 px tall, the border included.
+            ui.set_height(24.0);
+            ui.with_layout(Layout::left_to_right(Align::Center), |ui| add(ui)).inner
+        })
         .inner
 }
 
@@ -3409,7 +3413,7 @@ impl BimApp {
                     });
                     // The search stands against the right end, left of the window's own buttons.
                     let end = bar.right() - if self.own_bar() { 3.0 * titlebar::BUTTON_WIDTH } else { 0.0 } - 8.0;
-                    let at = Rect::from_min_size(pos2(end - 190.0, bar.center().y - 12.0), vec2(190.0, 24.0));
+                    let at = Rect::from_min_size(pos2(end - 190.0, bar.center().y - 13.0), vec2(190.0, 26.0));
                     if ui.put(at, |ui: &mut Ui| find::button(ui)).clicked() {
                         self.find = Some(String::new());
                     }
@@ -6013,7 +6017,7 @@ impl BimApp {
         let at = Rect::from_min_size(pos2(end - 26.0, row.center().y - 12.0), vec2(26.0, 24.0));
         if design {
             // The design's search sits against the bar's right end.
-            let at = Rect::from_min_size(pos2(end - 190.0, row.center().y - 12.0), vec2(190.0, 24.0));
+            let at = Rect::from_min_size(pos2(end - 190.0, row.center().y - 12.0), vec2(190.0, 26.0));
             if ui.put(at, |ui: &mut Ui| find::button(ui)).clicked() {
                 self.find = Some(String::new());
             }
@@ -6762,10 +6766,14 @@ impl BimApp {
         let (rect, r) = ui.allocate_exact_size(vec2(38.0, 36.0), Sense::click());
         r.widget_info(|| WidgetInfo::labeled(Role::Button, true, "Home"));
         let ground = if r.hovered() { Color32::from_rgb(0xF0, 0xF4, 0xF8) } else { pal().surface };
-        ui.painter().rect(rect, 5.0, ground, Stroke::new(1.0, Color32::from_rgb(0xDC, 0xDC, 0xDC)), StrokeKind::Inside);
+        // The white runs to the bar's left edge, top to bottom (the bar's margin is 8 across and 5 down), and ends in a rule.
+        let edge = Color32::from_rgb(0xDC, 0xDC, 0xDC);
+        let block = Rect::from_min_max(pos2(rect.left() - 8.0, rect.top() - 5.0), pos2(rect.right() + 4.0, rect.bottom() + 5.0));
+        ui.painter().rect_filled(block, 0.0, ground);
+        ui.painter().vline(block.right(), block.y_range(), Stroke::new(1.0, edge));
         icons::paint_app(ui.painter(), Rect::from_center_size(rect.center(), vec2(20.0, 20.0)), pal().text);
         // Apart from the menus: the logo stands in its own container.
-        ui.add_space(8.0);
+        ui.add_space(12.0);
         if r.on_hover_text("Home").clicked() {
             self.toggle_home();
         }
@@ -6777,7 +6785,7 @@ impl BimApp {
         if !enabled {
             // Kept as a pill, white at 94% over the landscape, its name in #C2C2C2: seen, never pressed.
             let galley = ui.painter().layout_no_wrap(t(label).to_string(), FontId::proportional(12.5), Color32::from_rgb(0xC2, 0xC2, 0xC2));
-            let (rect, r) = ui.allocate_exact_size(vec2((galley.size().x + 24.0).max(48.0), 24.0), Sense::hover());
+            let (rect, r) = ui.allocate_exact_size(vec2((galley.size().x + 24.0).max(48.0), 26.0), Sense::hover());
             r.widget_info(|| WidgetInfo::labeled(Role::Button, false, t(label)));
             ui.painter().rect(rect, 5.0, Color32::from_rgba_unmultiplied(255, 255, 255, 240), Stroke::new(1.0, edge), StrokeKind::Inside);
             ui.painter().galley(rect.center() - galley.size() / 2.0, galley, Color32::from_rgb(0xC2, 0xC2, 0xC2));
@@ -6787,7 +6795,7 @@ impl BimApp {
             .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 245))
             .stroke(Stroke::new(1.0, edge))
             .corner_radius(5.0)
-            .min_size(vec2(48.0, 24.0));
+            .min_size(vec2(48.0, 26.0));
         MenuButton::from_button(button).ui(ui, |ui| content(self, ui));
     }
 
